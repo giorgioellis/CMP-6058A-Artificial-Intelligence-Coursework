@@ -16,9 +16,16 @@ from copy import copy
 class State:
     
     def __init__(self, grid):
+        """
+        Grid constructor, taking a list of 25 integers representing the state of the board. 
+        1 represents an active space, 0 represents an inactive space.
+        """
         self.grid = grid
         
     def __str__(self):
+        """
+        Returns a string representation of the state grid in a 5x5 format.
+        """
         temp = 0
         output = ""
         for x in self.grid:
@@ -30,6 +37,10 @@ class State:
         return output
     
     def move(self, input):
+        """
+        Takes a string input representing a move (A-Y), 
+        and changes the corresponding position in the grid from 1 to 0 if it's a valid move.
+        """
         if ((type(input) != str)):
             raise Exception("Invalid input: Move input must be of type string e.g A")
         elif (len(input) != 1):
@@ -37,27 +48,34 @@ class State:
         # Converts the ASCI value of lowercase letter into its position in alphabet - 1 to specify a board space
         move = ord(input.lower()) - 97
         if (move < 0 or move > 24):
-            raise Exception("Invalid input: Move must be a string consisting of a single letter e.g A")
+            raise Exception("Invalid input: Move must be a string consisting of a single letter between A-Y, e.g E")
         elif (self.grid[move] == 1):
             self.grid[move] = 0
-        else:
+        else: # If space is already inactive, raise an exception
             raise Exception("Invalid input: That move is an illegal move")
             
     def successors(self):
+        """
+        Generate all possible states from the current state by making valid moves.
+        Yields new State instances for each valid move.
+        """
         tempGrid = copy(self.grid)
         for index, x in enumerate(self.grid):
             self.grid = copy(tempGrid)
             if (x == 1):
-                moveValue = chr(index + 97)
+                moveValue = chr(index + 97) # Converts index back into corresponding letter.
                 self.move(moveValue)
-                yield self
+                yield State(copy(self.grid)) # Yields a new State instance with the updated grid after the move.
         self.grid = copy(tempGrid)
         
     def checkActiveNeighbours(self, input):
+        """
+        Finds all active positions surrounding a given position in the grid. Returns a sorted list of 
+        """
         neighbours = []
         row = input // 5
         column = input % 5
-        offset = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]]
+        offset = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]] # Defines the eight possible directions
         
         for pos in offset:
         # skips any invalid positions that don't fit the 5x5 grid
