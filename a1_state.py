@@ -45,7 +45,7 @@ class State:
             raise Exception("Invalid input: Move input must be of type string e.g A")
         elif (len(input) != 1):
             raise Exception("Invalid input: Move input must be a string of length 1 e.g A")
-        # Converts the ASCI value of lowercase letter into its position in alphabet - 1 to specify a board space
+        # Converts the ASCII value of lowercase letter into its position in alphabet - 1 to specify a board space
         move = ord(input.lower()) - 97
         if (move < 0 or move > 24):
             raise Exception("Invalid input: Move must be a string consisting of a single letter between A-Y, e.g E")
@@ -59,8 +59,8 @@ class State:
         Generate all possible states from the current state by making valid moves.
         Yields new State instances for each valid move.
         """
-        for index, x in enumerate(self.grid):
-            if (x == 1):
+        for index, cellContent in enumerate(self.grid):
+            if (cellContent == 1):
                 newState = State(copy(self.grid))
                 moveValue = chr(index + 97) # Converts index back into corresponding letter.
                 newState.move(moveValue)
@@ -100,8 +100,8 @@ class State:
         regions = 0
         visited = []
         
-        for index, x in enumerate(self.grid):
-            if (x == 0 or index in visited):
+        for index, cellContent in enumerate(self.grid):
+            if (cellContent == 0 or index in visited):
                 continue
             
             regions += 1
