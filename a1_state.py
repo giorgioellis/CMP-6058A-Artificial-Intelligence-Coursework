@@ -70,7 +70,7 @@ class State:
         
     def checkActiveNeighbours(self, input):
         """
-        Finds all active positions surrounding a given position in the grid. Returns a sorted list of 
+        Finds all active positions surrounding a given position in the grid. Returns list of neighbours sorted in ascending order.
         """
         neighbours = []
         row = input // 5
@@ -78,7 +78,7 @@ class State:
         offset = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]] # Defines the eight possible directions
         
         for pos in offset:
-        # skips any invalid positions that don't fit the 5x5 grid
+            # skips any invalid positions that don't fit the 5x5 grid
             checkRow = row + pos[0]
             if (checkRow < 0 or checkRow > 4):
                 continue
@@ -95,6 +95,10 @@ class State:
         return neighbours
     
     def numRegions(self):
+        """
+        Counts and returns the number of regions of active cells in the grid.
+        For each active cell, it checks its neighbours and marks them as visited to avoid double counting.
+        """
         regions = 0
         visited = []
         
@@ -119,11 +123,15 @@ class State:
         return regions
     
     def numHingers(self):
+        """
+        Counts and returns the number of hingers in the grid, 
+        a hinger being an active cell that if removed would increase the number of regions in the grid.
+        """
         hingers = 0
         regions = self.numRegions()
         moves = self.successors()
         
-        for move in moves:
+        for move in moves: # Iterate through all possible moves, and check if number of regions has increased after the move. If so, is a hinger cell.
             newRegions = move.numRegions()
             if (newRegions > regions):
                 hingers += 1
