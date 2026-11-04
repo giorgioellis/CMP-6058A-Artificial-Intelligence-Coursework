@@ -59,14 +59,12 @@ class State:
         Generate all possible states from the current state by making valid moves.
         Yields new State instances for each valid move.
         """
-        tempGrid = copy(self.grid)
         for index, x in enumerate(self.grid):
-            self.grid = copy(tempGrid)
             if (x == 1):
+                newState = State(copy(self.grid))
                 moveValue = chr(index + 97) # Converts index back into corresponding letter.
-                self.move(moveValue)
-                yield State(copy(self.grid)) # Yields a new State instance with the updated grid after the move.
-        self.grid = copy(tempGrid)
+                newState.move(moveValue)
+                yield newState # Yields a new State instance with the updated grid after the move.
         
     def checkActiveNeighbours(self, input):
         """
@@ -136,10 +134,21 @@ class State:
             if (newRegions > regions):
                 hingers += 1
         return hingers
+
+    def checkGameOver(self):
+        """
+        Check if the game is over, when there are no active cells left in the grid.
+        Returns True if the game is over, False otherwise.
+        """
+        return not any(self.grid)
     
     @staticmethod
     def tester():
-        sa = State([1,1,0,0,1,1,1,0,0,0,0,0,1,1,1,0,0,0,1,1,0,0,0,0,1])
+        sa = State([1,1,0,0,1,
+                    1,1,0,0,0,
+                    0,0,1,1,1,
+                    0,0,0,1,1,
+                    0,0,0,0,1])
         print(sa)
         
         # 11 possible moves
@@ -214,6 +223,24 @@ class State:
         # 0 0 0 0 1
         sa.move("E")
         print(sa)
+
+        # Test the gameOver method (with the current state, the game is not over)
+        if not (sa.checkGameOver()):
+            print("GameOver pass")
+        else:
+            raise Exception("GameOver FAIL")
+
+        # Test the gameOver method (with all blank cells, the game is over)
+        saEmpty = State([0,0,0,0,0,
+                         0,0,0,0,0,
+                         0,0,0,0,0,
+                         0,0,0,0,0,
+                         0,0,0,0,0])
+        if (saEmpty.checkGameOver()):
+            print("GameOver pass")
+        else:
+            raise Exception("GameOver FAIL")
+
         
 # Ensures tester does not run on importing State        
 if (__name__ == "__main__"):            
