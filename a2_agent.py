@@ -41,6 +41,17 @@ class Agent:
         MAX aims to maximise the final score difference, whilst MIN aims to minimise it, as 
         this reflects their advantage over one another.
         """
+
+        def getDifference(originalGrid, newGrid):
+            """
+            Get the index of the cell that changed between the original and new grids.
+            """
+            diffs = []
+            for a,b in zip(originalGrid, newGrid):
+                diffs.append(a - b)
+
+            return diffs.index(1) if 1 in diffs else None
+
         if state.checkGameOver():
             return self.evaluate(maxScore, minScore)
 
@@ -52,7 +63,8 @@ class Agent:
                 # Calculate MAX's new score based on the move made and potential hinger bonus
                 isHinger = move.numRegions() > state.numRegions()
                 bonus = 100 if isHinger else 0 # Added score of 100 if the move is a hinger cell, defined by if the number of regions has increased after the move
-                newMaxScore = maxScore + bonus - 1 # Subtract 1 for the move made
+                moveIndex = getDifference(state.grid, move.grid) # Get index of cell that was changed in the move
+                newMaxScore = maxScore + bonus - len(state.checkActiveNeighbours(moveIndex)) # Subtract count of adjacent cells to current move made
 
                 # Update MAX's score based on the move made
                 score = self.minimax(move, newMaxScore, minScore, False)
@@ -66,7 +78,8 @@ class Agent:
                 # Calculate MIN's move cost and hinger bonus
                 isHinger = move.numRegions() > state.numRegions()
                 bonus = 100 if isHinger else 0 # Added score of 100 if the move is a hinger cell, defined by if the number of regions has increased after the move
-                newMinScore = minScore + bonus - 1 # Subtract 1 for the move made
+                moveIndex = getDifference(state.grid, move.grid) # Get index of cell that was changed in the move
+                newMinScore = minScore + bonus - len(state.checkActiveNeighbours(moveIndex)) # Subtract count of adjacent cells to current move made
 
                 # Update MIN's score based on the move made
                 score = self.minimax(move, maxScore, newMinScore, True)
@@ -96,13 +109,13 @@ class Agent:
                 bonus = 100 if isHinger else 0
 
                 if maximisingPlayer:
-                    newMaxScore = maxScore + bonus - 1
+                    newMaxScore = maxScore + bonus - len(state.checkActiveNeighbours(index))
                     score = self.minimax(newState, newMaxScore, minScore, False)
                     if score > bestScore:
                         bestScore = score
                         bestMove = moveLetter
                 else:
-                    newMinScore = minScore + bonus - 1
+                    newMinScore = minScore + bonus - len(state.checkActiveNeighbours(index))
                     score = self.minimax(newState, maxScore, newMinScore, True)
                     if score < bestScore:
                         bestScore = score
@@ -153,29 +166,29 @@ class Agent:
 
         """
         Test minimax function on last possible move scenarios, with only one active cell left in grid, and mixed starting players (MAX and MIN).
+        Should return 0 (no advantage) for both players, as there is only one possible move left, and no adjacent cells to the last active cell to cause a cost.
         """
-        # Minimax should return an evaluation score of -1 (advantage for MIN) for a game state with one active cell left with equal starting scores, where there is only one possible move, as starts with MAX
         testStateOneActiveCell = State([0,0,0,0,0,
                            0,0,0,0,0,
                            0,0,1,0,0,
                            0,0,0,0,0,
                            0,0,0,0,0])
-        if agent.minimax(testStateOneActiveCell, 0, 0, True) == -1:
-            print("Test passed: Minimax correctly returned -1 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
+        if agent.minimax(testStateOneActiveCell, 0, 0, True) == 0:
+            print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
         else:
-            raise Exception("Test failed: Minimax did not return -1 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
+            raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
 
-        # Minimax should return an evaluation score of 1 (advantage for MAX) for a game state with one active cell left with equal starting scores, where there is only one possible move, as starts with MIN
-        if agent.minimax(testStateOneActiveCell, 0, 0, False) == 1:
-            print("Test passed: Minimax correctly returned 1 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
+        if agent.minimax(testStateOneActiveCell, 0, 0, False) == 0:
+            print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
         else:
-            raise Exception("Test failed: Minimax did not return 1 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
+            raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
 
 
         """
         A simple test case, with equal starting scores and 1 hinger cell present at position G, to test if minimax correctly 
-        identifies and uses the hinger cell when starting with equal starting scores. Expected evaluation scores are 99 for 
-        MAX and -99 for MIN for if the hinger cell is targeted, as the hinger cell is worth 100 points, and the move made is worth -1 point.
+        identifies and uses the hinger cell when starting with equal starting scores. Expected evaluation scores are 98 (as 2 adjacent 
+        cells cost 2, and bonus is 100, 0+(100-2)=98) for MAX and -98 (as 2 adjacent cells cost 2, and bonus is 100, 0-(100-2)=-98) for MIN for 
+        if the hinger cell is targeted, as the hinger cell is worth 100 points, and the move made is worth -1 point.
         Should also return letter 'G' when getMoveMinimax is called, as this is the hinger cell in the grid.
         """
         testStateHinger = State([0,0,0,0,0,
@@ -183,16 +196,16 @@ class Agent:
                                  0,0,0,0,0,
                                  0,0,0,0,0,
                                  0,0,0,0,0]) # Simple hinger test case, where hinger is at position G.
-        if agent.minimax(testStateHinger, 0, 0, True) == 99:
-            print("Test passed: Minimax correctly returned 99 for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
+        if agent.minimax(testStateHinger, 0, 0, True) == 98:
+            print("Test passed: Minimax correctly returned 98 for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
         else:
-            raise Exception("Test failed: Minimax did not return 99 for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
+            raise Exception("Test failed: Minimax did not return 98 for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
 
-        # Minimax should return an evaluation score of -99 (advantage for MIN) for a simple hinger game test state where MAX and MIN have equal starting scores, starting with MIN
-        if agent.minimax(testStateHinger, 0, 0, False) == -99:
-            print("Test passed: Minimax correctly returned -99 for a state with equal starting scores, targeting the hinger (position G), starting with MIN.")
+        # Minimax should return an evaluation score of -98 (advantage for MIN) for a simple hinger game test state where MAX and MIN have equal starting scores, starting with MIN
+        if agent.minimax(testStateHinger, 0, 0, False) == -98:
+            print("Test passed: Minimax correctly returned -98 for a state with equal starting scores, targeting the hinger (position G), starting with MIN.")
         else:
-            raise Exception("Test failed: Minimax did not return -99 for a state with equal starting scores, targeting the hinger (position G), starting with MIN.")
+            raise Exception("Test failed: Minimax did not return -98 for a state with equal starting scores, targeting the hinger (position G), starting with MIN.")
 
         # next_move should return letter "G" for a simple hinger game test state where MAX and MIN have equal starting scores, starting with MAX
         if agent.next_move(testStateHinger) == 'G':
