@@ -1,0 +1,106 @@
+from PIL import Image, ImageOps, ImageDraw
+from hands_connections import HAND_CONNECTIONS
+import pandas as pd
+import mediapipe as mp
+import numpy as np
+import os
+
+datasetDir = "CW Hand Signs (Edited)"
+modelDir = "hand_landmarker.task"
+outputDir = "handLandmarks.csv"
+
+BaseOptions = mp.tasks.BaseOptions
+HandLandmarker = mp.tasks.vision.HandLandmarker
+HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
+VisionRunningMode = mp.tasks.vision.RunningMode
+
+featureNames = []
+for i in range(21):
+    featureNames.append(f"x{i}")
+    featureNames.append(f"y{i}")
+    featureNames.append(f"z{i}")
+
+columns = ["imagePath"] + featureNames + ["classLabel"]
+
+subfolders = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
+
+rows = []
+failedImages = []
+noHandCount = 0
+
+options = HandLandmarkerOptions(
+    base_options=BaseOptions(model_asset_path=modelDir),
+    running_mode=VisionRunningMode.IMAGE,
+    num_hands=1)
+
+with HandLandmarker.create_from_options(options) as landmarker:
+    for subfolder in subfolders:
+        imagePath = f"{datasetDir}/{subfolder}"
+        for imageName in sorted(os.listdir(imagePath), key=lambda x: int(os.path.splitext(x)[0].split('_')[-1])):
+            imagePath = f"{datasetDir}/{subfolder}/{imageName}"
+            print(f"Processing {imagePath}...")
+
+            features = [0.0] * 63
+
+            try:
+                with Image.open(imagePath) as img:
+                    img = ImageOps.exif_transpose(img).convert("RGB")
+                    rgb_image = np.array(img)
+
+                mpImage = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_image)
+
+                result = landmarker.detect(mpImage)
+
+                if result.hand_landmarks:
+                    landmarks = result.hand_landmarks[0]
+
+                    for i, landmark in enumerate(landmarks):
+                        features[i * 3] = landmark.x
+                        features[i * 3 + 1] = landmark.y
+                        features[i * 3 + 2] = landmark.z
+
+                    annotatedImage = Image.fromarray(rgb_image)
+                    draw = ImageDraw.Draw(annotatedImage)
+                    height, width, _ = rgb_image.shape
+
+                    for connection in HAND_CONNECTIONS:
+                        start = connection[0]
+                        end = connection[1]
+                        startX = int(landmarks[start].x * width)
+                        startY = int(landmarks[start].y * height)
+                        endX = int(landmarks[end].x * width)
+                        endY = int(landmarks[end].y * height)
+                        draw.line((startX, startY, endX, endY), fill="blue", width=2)
+
+                    for i, landmark in enumerate(landmarks):
+                        x = int(landmark.x * width)
+                        y = int(landmark.y * height)
+                        draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill="red")
+                        draw.text((x + 5, y - 10), str(i), fill="red")
+
+                    os.makedirs(f"{datasetDir} Landmarked/{subfolder}", exist_ok=True)
+                    annotatedImage.save(f"{datasetDir} Landmarked/{subfolder}/annotated_{imageName}")
+                else:
+                    noHandCount += 1
+
+                rows.append([imagePath] + features + [subfolder])
+
+            except Exception as e:
+                failedImages.append((str(imagePath), str(e)))
+
+df = pd.DataFrame(rows, columns=columns)
+df.to_csv(outputDir, index=False)
+
+print(f"Processing complete. Results saved to {outputDir}.")
+print(f"Dataset shape: {df.shape}")
+
+print(f"Failed images: {len(failedImages)}")
+for failedImage in failedImages:
+    print(f"Failed to process {failedImage[0]}: {failedImage[1]}")
+
+print(f"Rows with all-zero features: ")
+for index, row in df.iterrows():
+    if (row[featureNames] == 0.0).all():
+        print(f"Row {index+1} ({row['imagePath']}) has all-zero features.")
+
+print(f"Number of images with no hand detected: {noHandCount}")
