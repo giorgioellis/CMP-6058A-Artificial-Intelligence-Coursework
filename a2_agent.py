@@ -11,8 +11,11 @@ Includes an Agent class for Task 1
 
 """
 
+import math
+import random
 from copy import copy
 from a1_state import State
+
 
 class Agent:
     def __init__(self, modes, name="B08"):
@@ -125,6 +128,159 @@ class Agent:
             return bestMove.upper()
         else:
             return None
+    
+    class MonteCarloNode:
+        def __init__(self, state, currentPlayer, p1Score, p2Score, parent=None):
+            self.state = state
+            self.currentPlayer = currentPlayer
+            self.p1Score = p1Score
+            self.p2Score = p2Score
+            self.parent = parent
+            self.children = []
+            self.visits = 0
+            self.reward = 0
+            self.unexploredMoves = list(state.successors())    
+  
+    def getMoveMonteCarlo(self, state, p1Score, p2Score, currentPlayer):
+        simultaions = 1000
+        nodes = []
+        for i in range(simultaions):
+            nodes = Agent.monteCarlo(state, p1Score, p2Score, currentPlayer, nodes)
+        
+        root = nodes[0]
+        if not root.children:
+            return None
+        
+        bestChild = max(root.children, key=lambda child: child.visits)
+
+        bestState = bestChild.state
+        bestMove = Agent.getDifference(state.grid, bestState.grid)
+
+        return bestMove.upper()
+        
+            
+    # p1 is AI      
+    def monteCarlo(self, state, p1Score, p2Score, currentPlayer, nodes):
+        
+        nodeOfInterest = None
+        
+     
+        if len(nodes) == 0:
+            root = Agent.MonteCarloNode(state, currentPlayer, p1Score, p2Score, None)
+            nodes.append(root)
+        else:
+            root = nodes[0]
+            
+        nodeOfInterest = Agent.monteCarloSelect(root)
+        expansion = Agent.monteCarloExapand(nodeOfInterest)
+        if expansion != nodeOfInterest:
+            nodes.append(expansion)
+            nodeOfInterest = expansion
+        
+        p1, p2 = Agent.monteCarloSimulate(nodeOfInterest.state,
+                                          nodeOfInterest.p1Score, 
+                                          nodeOfInterest.p2Score,
+                                          nodeOfInterest.currentPlayer)
+        reward = 0
+        if p1 > p2:
+            reward += 1
+        elif p2 == p1:
+            reward += 0.5
+        
+        Agent.monteCarloBackPropegation(nodeOfInterest, reward)
+        
+        return nodes
+    
+    def monteCarloSelect(self, root):
+        node = root
+        while (len(node.children) > 0 and len(node.unexploredMoves) == 0):
+            bestUCT = float('-inf')
+            bestChild = None
+            
+            for child in node.children:
+                if child.visits == 0:
+                    UCT = float('inf')
+                else:
+                    exploitation = (child.reward / child.visits)
+                    
+                    if node.currentPlayer == 2:
+                        exploitation = -exploitation
+                    
+                    constant = math.sqrt(2)
+                    exploration = constant * math.sqrt((math.log(node.visits) / child.visits))
+                    
+                    UCT = exploration + exploitation
+                        
+                if UCT > bestUCT:
+                    bestUCT = UCT
+                    bestChild = child
+            
+            node = bestChild
+        return node
+    
+    def monteCarloExapand(self, node):
+        if len(node.unexploredMoves) > 0:
+            newState = node.unexploredMoves.pop()
+            isHinger = newState.numRegions() > node.state.numRegions()
+            bonus = 100 if isHinger else 0
+            moveIndex = Agent.getDifference(node.state.grid, newState.grid)
+            cost = len(newState.checkActiveNeighbours(moveIndex))
+            result = bonus - cost
+            
+            nextPlayer = 0
+            newP1Score = 0
+            newP2Score = 0
+            if node.currentPlayer == 1:
+                nextPlayer = 2
+                newP1Score = node.p1Score + result
+                newP2Score = node.p2Score
+            else:
+                nextPlayer = 1
+                newP2Score = node.p2Score + result
+                newP1Score = node.p1Score
+            
+            child = Agent.MonteCarloNode(newState, nextPlayer, newP1Score, newP2Score, node)
+            node.children.append(child)
+            return child
+        return node
+    
+    def monteCarloSimulate(self, state, p1Score, p2Score, currentPlayer):
+        simulation = state
+        p1 = p1Score
+        p2 = p2Score
+        
+        while True:
+            moves = list(simulation.successors())
+            
+            if not moves:
+                break
+            
+            newState = random.choice(moves)
+            isHinger = newState.numRegions() > simulation.numRegions()
+            bonus = 100 if isHinger else 0
+            moveIndex = Agent.getDifference(simulation.grid, newState.grid)
+            cost = len(simulation.checkActiveNeighbours(moveIndex))
+            
+            if currentPlayer == 1:
+                p1 += bonus - cost
+                currentPlayer = 2
+            else:
+                p2 += bonus - cost
+                currentPlayer = 1
+            
+            simulation = newState
+        
+        return p1, p2
+    
+    def monteCarloBackPropegation(self, node, reward):
+        parent = node
+        while parent:
+            parent.visits += 1
+            parent.reward += reward
+            if parent.parent:
+                parent = parent.parent
+            else:
+                return
 
     def next_move(self, state, mode="minimax"):
         """
