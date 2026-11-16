@@ -128,6 +128,101 @@ class Agent:
             return bestMove.upper()
         else:
             return None
+
+    def alphabeta(self, state, maxScore, minScore, maximisingPlayer, alpha, beta):
+        """
+        Implements the alphabeta algorithm to optimise minimax,
+        by pruning redundant subtree branches to leave only the ones with the highest
+        MAX score and lowest MIN score at that game tree depth.
+        """
+
+        def getDifference(originalGrid, newGrid):
+            """
+            Get the index of the cell that changed between the original and new grids.
+            """
+            diffs = []
+            for a,b in zip(originalGrid, newGrid):
+                diffs.append(a - b)
+
+            return diffs.index(1) if 1 in diffs else None
+
+        #BASE CASE at terminal node
+        if state.checkGameOver():
+            return self.evaluate(maxScore, minScore)
+
+        # Maximising Player (AI)
+        if maximisingPlayer:
+            #alpha = float('-inf')
+
+            for move in state.successors():
+                # Calculate MAX's new score based on the move made and potential hinger bonus
+                isHinger = move.numRegions() > state.numRegions()
+                bonus = 100 if isHinger else 0 # Added score of 100 if the move is a hinger cell, defined by if the number of regions has increased after the move
+                moveIndex = getDifference(state.grid, move.grid) # Get index of cell that was changed in the move
+                newMaxScore = maxScore + bonus - len(state.checkActiveNeighbours(moveIndex)) # Subtract count of adjacent cells to current move made
+
+                # Update MAX's score based on the move made
+                score = self.alphabeta(move, newMaxScore, minScore, False, alpha, beta)
+                if score >= beta: return score
+                alpha = max(score, alpha)
+            return alpha
+        # Minimising Player (Human)
+        else:
+            #beta = float('inf')
+
+            for move in state.successors():
+                # Calculate MIN's move cost and hinger bonus
+                isHinger = move.numRegions() > state.numRegions()
+                bonus = 100 if isHinger else 0 # Added score of 100 if the move is a hinger cell, defined by if the number of regions has increased after the move
+                moveIndex = getDifference(state.grid, move.grid) # Get index of cell that was changed in the move
+                newMinScore = minScore + bonus - len(state.checkActiveNeighbours(moveIndex)) # Subtract count of adjacent cells to current move made
+
+                # Update MIN's score based on the move made
+                score = self.alphabeta(move, maxScore, newMinScore, True, alpha, beta)
+                if score <= alpha: return score
+                beta = min(score, beta)
+            return beta
+    
+    def getMoveAlphabeta(self, state, maxScore=0, minScore=0, maximisingPlayer=True, alpha=float('-inf'), beta=float('inf')):
+        """
+
+        Returns the best move for the current player using the minimax algorithm.
+        Defaults of maxScore and minScore are set to 0, as it only matters what the difference between the two scores is, 
+        and not their actual values. Scores prior to finding next best move not important, as the best move is targeting the hinger cell.
+        """
+        bestMove = None
+
+        if maximisingPlayer:
+            bestScore = alpha
+        else:
+            bestScore = beta
+
+        for index, cellContent in enumerate(state.grid):
+            if cellContent == 1:
+                moveLetter = chr(index + 97)
+                newState = State(copy(state.grid))
+                newState.move(moveLetter)
+
+                isHinger = newState.numRegions() > state.numRegions()
+                bonus = 100 if isHinger else 0
+
+                if maximisingPlayer:
+                    newMaxScore = maxScore + bonus - len(state.checkActiveNeighbours(index))
+                    score = self.alphabeta(newState, newMaxScore, minScore, False, alpha, beta)
+                    if score > bestScore: #score = alpha's up to date value
+                        bestScore = score
+                        bestMove = moveLetter
+                else:
+                    newMinScore = minScore + bonus - len(state.checkActiveNeighbours(index))
+                    score = self.alphabeta(newState, maxScore, newMinScore, True, alpha, beta)
+                    if score < bestScore: #score = beta's up to date value
+                        bestScore = score
+                        bestMove = moveLetter
+
+        if bestMove is not None:
+            return bestMove.upper()
+        else:
+            return None
     
     class MonteCarloNode:
         def __init__(self, state, currentPlayer, p1Score, p2Score, parent=None):
