@@ -7,7 +7,7 @@ Coursework 001 for: CMP-6058A Artificial Intelligence
 Includes an Agent class for Task 1
 
 @author: B08 (100434892, 100477992, 100476304, 100432669)
-@date:   02/11/2026
+@date:   17/11/2026
 
 """
 
@@ -414,7 +414,7 @@ class Agent:
         except Exception as e:
             print(e)
 
-
+        #--- MINIMAX TEST-CASE 1 --- 1 move left
         """
         Test minimax function on last possible move scenarios, with only one active cell left in grid, and mixed starting players (MAX and MIN).
         Should return 0 (no advantage) for both players, as there is only one possible move left, and no adjacent cells to the last active cell to cause a cost.
@@ -424,17 +424,17 @@ class Agent:
                            0,0,1,0,0,
                            0,0,0,0,0,
                            0,0,0,0,0])
-        if agent.minimax(testStateOneActiveCell, 0, 0, True) == 0:
+        if agent.minimax(testStateOneActiveCell, 0, 0, True) == 0: #1 move left, equal scores, MAX starts
             print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
         else:
             raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
 
-        if agent.minimax(testStateOneActiveCell, 0, 0, False) == 0:
+        if agent.minimax(testStateOneActiveCell, 0, 0, False) == 0: #1 move left, equal scores, MIN starts
             print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
         else:
             raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
 
-
+        #--- MINIMAX TEST-CASE 2 --- 3 moves left
         """
         A simple test case, with equal starting scores and 1 hinger cell present at position G, to test if minimax correctly 
         identifies and uses the hinger cell when starting with equal starting scores. Expected evaluation scores are 98 (as 2 adjacent 
@@ -464,7 +464,7 @@ class Agent:
         else:
             raise Exception("Test failed: getMove did not return 'G' for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
 
-
+        #--- MINIMAX TEST-CASE 3 --- 2 moves left
         """
         Minimax should return an evaluation score of 0 for both MAX and MIN, as there is no hinger cell present in the grid, and both players have equal starting scores. 
         Both players would lose a point for making a move, so score difference would remain at 0.
@@ -478,6 +478,28 @@ class Agent:
             raise Exception("Test failed: Minimax did not return 0 for both players for a state with equal starting scores, where there is no hinger cell present.")
         else:
             print("Test passed: Minimax correctly returned 0 for both players for a state with equal starting scores, where there is no hinger cell present.")
+
+        #--- ALPHABETA TEST-CASE 1 --- 4 moves left
+        """
+        
+        Test minimax function on last possible move scenarios, with only one active cell left in grid, and mixed starting players (MAX and MIN).
+        Should return 0 (no advantage) for both players, as there is only one possible move left, and no adjacent cells to the last active cell to cause a cost.
+        """
+        testStateFourMovesHinger = State([
+                           0,0,0,0,0,
+                           0,0,0,0,0,
+                           0,1,1,0,0,
+                           0,0,0,1,0,
+                           0,1,0,0,0])
+        if agent.alphabeta(testStateFourMovesHinger, 20, 20, True) == 0: #4 moves left, equal scores, MAX starts
+            print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
+        else:
+            raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
+
+        if agent.minimax(testStateOneActiveCell, 0, 0, False) == 0: #1 move left, equal scores, MIN starts
+            print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
+        else:
+            raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
 
 
 # Ensures tester does not run on importing Agent        
