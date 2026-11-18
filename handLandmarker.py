@@ -5,7 +5,7 @@ import mediapipe as mp
 import numpy as np
 import os
 
-datasetDir = "Jade_Hands_Edited"
+datasetDir = "Hands/Jade_Hand_Images/Edited"
 modelDir = "hand_landmarker.task"
 outputDir = "handLandmarks_jade.csv"
 

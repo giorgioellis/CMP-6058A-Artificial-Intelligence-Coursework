@@ -163,7 +163,9 @@ class Agent:
 
                 # Update MAX's score based on the move made
                 score = self.alphabeta(move, newMaxScore, minScore, False, alpha, beta)
-                if score >= beta: return score
+                if score >= beta:
+                    print("alpha: " + str(score) + " >= beta: " + str(beta) + ", so branch is pruned") #TEMP
+                    return score
                 alpha = max(score, alpha)
             return alpha
         # Minimising Player (Human)
@@ -179,7 +181,9 @@ class Agent:
 
                 # Update MIN's score based on the move made
                 score = self.alphabeta(move, maxScore, newMinScore, True, alpha, beta)
-                if score <= alpha: return score
+                if score <= alpha:
+                    print("alpha: " + str(alpha) + " >= beta: " + str(score) + ", so branch is pruned") #TEMP
+                    return score
                 beta = min(score, beta)
             return beta
     
@@ -389,6 +393,9 @@ class Agent:
         if mode == "minimax":
             return self.getMoveMinimax(state)
 
+        if mode == "alphabeta":
+            return self.getMoveAlphabeta(state)
+
     @staticmethod
     def tester():
         # Test str method
@@ -481,9 +488,8 @@ class Agent:
 
         #--- ALPHABETA TEST-CASE 1 --- 4 moves left
         """
-        
-        Test minimax function on last possible move scenarios, with only one active cell left in grid, and mixed starting players (MAX and MIN).
-        Should return 0 (no advantage) for both players, as there is only one possible move left, and no adjacent cells to the last active cell to cause a cost.
+        Test alphabeta function on move scenario four moves from game end, with four active cells left in grid (2 initial regions), and mixed starting players (MAX and MIN).
+        Should return ___.
         """
         testStateFourMovesHinger = State([
                            0,0,0,0,0,
@@ -491,16 +497,27 @@ class Agent:
                            0,1,1,0,0,
                            0,0,0,1,0,
                            0,1,0,0,0])
-        if agent.alphabeta(testStateFourMovesHinger, 20, 20, True) == 0: #4 moves left, equal scores, MAX starts
+        
+        result = agent.alphabeta(testStateFourMovesHinger, 20, 20, True, float('-inf'), float('inf'))
+        if result == 0: #4 moves left, equal scores, MAX starts
             print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
         else:
+            print("SHOULD PRINT BEST SCORE FOR MAX: " + str(result))
             raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
 
-        if agent.minimax(testStateOneActiveCell, 0, 0, False) == 0: #1 move left, equal scores, MIN starts
-            print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
+        #COMMENT TO DO - MIN starting
+        result = agent.alphabeta(testStateFourMovesHinger, 20, 20, False, float('-inf'), float('inf'))
+        if agent.alphabeta(testStateFourMovesHinger, 20, 20, False, float('-inf'), float('inf')) == 0: #4 moves left, equal scores, MIN starts
+            print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
         else:
-            raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MIN.")
+            print("SHOULD PRINT BEST SCORE FOR MIN: " + str(result))
+            raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
 
+        #COMMENT TO DO - next_move should return letter "" for a simple hinger game test state where MAX and MIN have equal starting scores, starting with MAX
+        #if agent.next_move(testStateHinger, "alphabeta") == '':
+        #    print("Test passed: getMove correctly returned '' for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
+        #else:
+        #    raise Exception("Test failed: getMove did not return '' for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
 
 # Ensures tester does not run on importing Agent        
 if (__name__ == "__main__"):            
