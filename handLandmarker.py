@@ -81,12 +81,13 @@ with HandLandmarker.create_from_options(options) as landmarker:
                     os.makedirs(f"{datasetDir} Landmarked/{subfolder}", exist_ok=True)
                     annotatedImage.save(f"{datasetDir} Landmarked/{subfolder}/annotated_{imageName}")
                 else:
+                    # If no hand detected in the image
                     noHandCount += 1
 
-                rows.append([imagePath] + features + [subfolder])
-
-            except Exception as e:
+            except Exception as e: # If image file corrupted or cannot be processed
                 failedImages.append((str(imagePath), str(e)))
+
+            rows.append([imagePath] + features + [subfolder])
 
 df = pd.DataFrame(rows, columns=columns)
 df.to_csv(outputDir, index=False)
