@@ -1,3 +1,16 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Hinger Project
+Coursework 001 for: CMP-6058A Artificial Intelligence
+
+Includes a Hand Landmarker for Task 2 Q5
+
+@author: B08 (100434892, 100477992, 100476304, 100432669)
+@date:   09/11/2026
+
+"""
+
 from PIL import Image, ImageOps, ImageDraw
 from hands_connections import HAND_CONNECTIONS
 import pandas as pd
@@ -20,7 +33,7 @@ for i in range(21):
     featureNames.append(f"y{i}")
     featureNames.append(f"z{i}")
 
-columns = ["imagePath"] + featureNames + ["classLabel"]
+columns = ["imageName"] + featureNames + ["classLabel"]
 
 subfolders = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
 
@@ -87,7 +100,7 @@ with HandLandmarker.create_from_options(options) as landmarker:
             except Exception as e: # If image file corrupted or cannot be processed
                 failedImages.append((str(imagePath), str(e)))
 
-            rows.append([imagePath] + features + [subfolder])
+            rows.append([imageName] + features + [subfolder])
 
 df = pd.DataFrame(rows, columns=columns)
 df.to_csv(outputDir, index=False)
@@ -102,6 +115,6 @@ for failedImage in failedImages:
 print(f"Rows with all-zero features: ")
 for index, row in df.iterrows():
     if (row[featureNames] == 0.0).all():
-        print(f"Row {index+1} ({row['imagePath']}) has all-zero features.")
+        print(f"Row {index+1} ({row['imageName']}) has all-zero features.")
 
 print(f"Number of images with no hand detected: {noHandCount}")

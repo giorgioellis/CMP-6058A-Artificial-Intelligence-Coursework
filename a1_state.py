@@ -4,7 +4,7 @@
 Hinger Project
 Coursework 001 for: CMP-6058A Artificial Intelligence
 
-Includes a State class for Task 1
+Includes a State class for Task 1 Q1
 
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   13/10/2026
