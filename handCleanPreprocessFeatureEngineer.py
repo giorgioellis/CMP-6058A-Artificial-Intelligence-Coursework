@@ -27,26 +27,6 @@ def clean(combinedDF):
     """
 
     """
-    Class balance and class count check (immediate fail if unbalanced and not 26 classes)
-    """
-    # Check if number of images per class matches the expected, as well as there being 1 class per letter (26)
-    print(f"Checking dataset balance and if 1 class per letter exists (26 expected)...")
-    expectedClassCounts = 10 * len(landmarkDirs) # 10 images expected per class per directory
-    actualClassCounts = combinedDF['classLabel'].value_counts()
-
-    if len(actualClassCounts) == 26 and (actualClassCounts == expectedClassCounts).all(): # Dataset balance check: all classes should have the same number of images
-        print("Dataset balanced (PASS)\n")
-    else:
-        print("Dataset unbalanced (FAIL)")
-
-        for letter in alphabet:
-            if letter not in actualClassCounts:
-                print(f"Missing class: {letter}")
-            elif actualClassCounts[letter] != expectedClassCounts:
-                print(f"Class {letter} has {actualClassCounts[letter]} images, expected {expectedClassCounts}")
-        return None # Return None to indicate failure due to unbalanced dataset or missing classes
-
-    """
     Image name check
     """
     # Check for duplicate image names in the combined dataframe
@@ -122,6 +102,26 @@ def clean(combinedDF):
         print(f"Removed {len(invalidLabels)} images with invalid class labels from the dataset.\n")
     else:
         print("No images with invalid class labels found (PASS)\n")
+
+    """
+    Class balance and class count check (immediate fail if unbalanced and not 26 classes)
+    """
+    # Check if number of images per class matches the expected, as well as there being 1 class per letter (26)
+    print(f"Checking dataset balance and if 1 class per letter exists (26 expected)...")
+    expectedClassCounts = 10 * len(landmarkDirs) # 10 images expected per class per directory
+    actualClassCounts = combinedDF['classLabel'].value_counts()
+
+    if len(actualClassCounts) == 26 and (actualClassCounts == expectedClassCounts).all(): # Dataset balance check: all classes should have the same number of images
+        print("Dataset balanced (PASS)\n")
+    else:
+        print("Dataset unbalanced (FAIL)")
+
+        for letter in alphabet:
+            if letter not in actualClassCounts:
+                print(f"Missing class: {letter}")
+            elif actualClassCounts[letter] != expectedClassCounts:
+                print(f"Class {letter} has {actualClassCounts[letter]} images, expected {expectedClassCounts}")
+        return None # Return None to indicate failure due to unbalanced dataset or missing classes
 
     return combinedDF
 
