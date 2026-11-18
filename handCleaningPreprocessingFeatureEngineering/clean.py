@@ -4,23 +4,17 @@
 Hinger Project
 Coursework 001 for: CMP-6058A Artificial Intelligence
 
-Includes a Hand Landmark data cleaner, preprocessor, and feature engineering process for Task 2 Q6
+Includes a Hand Landmark data cleaner for Task 2 Q6
 
 @author: B08 (100434892, 100477992, 100476304, 100432669)
-@date:   09/11/2026
+@date:   18/11/2026
 
 """
 
-import pandas as pd
-
-
-LANDMARK_DIR_1 = "Hands/Connor_Hand_Images/Landmark_Data/handLandmarks_connor.csv"
-LANDMARK_DIR_2 = "Hands/Giorgio_Hand_Images/Landmark_Data/handLandmarks_giorgio.csv"
-LANDMARK_DIR_3 = "Hands/Jade_Hand_Images/Landmark_Data/handLandmarks_jade.csv"
-
 alphabet = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+featureColumns = [f"x{i}" for i in range(21)] + [f"y{i}" for i in range(21)] + [f"z{i}" for i in range(21)]
 
-def clean(combinedDF):
+def clean(combinedDF, landmarkDirs):
     """
     Cleans dataset, indicating the problems and removing rows if viable.
     Returns None if not viable to clean dataset (e.g. unbalanced or missing classes), and cleaned dataframe is viable.
@@ -124,22 +118,3 @@ def clean(combinedDF):
         return None # Return None to indicate failure due to unbalanced dataset or missing classes
 
     return combinedDF
-
-if __name__ == "__main__":
-    landmarkDirs = [LANDMARK_DIR_1, LANDMARK_DIR_2, LANDMARK_DIR_3]
-    featureColumns = [f"x{i}" for i in range(21)] + [f"y{i}" for i in range(21)] + [f"z{i}" for i in range(21)]
-    dataframes =[]
-
-    for landmarkDir in landmarkDirs:
-        df = pd.read_csv(landmarkDir)
-        dataframes.append(df)
-
-    # Combine all dataframes into a single dataframe
-    combinedDF = pd.concat(dataframes, ignore_index=True)
-
-    # Sort by class label
-    combinedDF = combinedDF.sort_values(by="classLabel", ascending=True)
-    combinedDF = combinedDF.reset_index(drop=True)
-
-    # Clean the combined dataframe
-    cleanedDF = clean(combinedDF)
