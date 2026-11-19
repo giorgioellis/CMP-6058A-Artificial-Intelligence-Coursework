@@ -37,6 +37,7 @@ def translateLandmarks(cleanedDF):
 def normaliseScale(transformedDF):
     """
     Normalise hand landmark coordinates relative to distance between the wrist (WRIST - landmark 0) and the middle finger knuckle (MIDDLE_FINGER_MCP - landmark 9) as a central point.
+    Purpose is to make hand representation independent of hand size, by using distance between the two points as a scaling factor.
     Returns normalised dataframe containing normalised coordinates.
     """
 
@@ -61,7 +62,7 @@ def normaliseScale(transformedDF):
     return normalisedDF
 
 
-def preprocess(cleanedDF, featureColumns):
+def preprocess(cleanedDF):
     transformedDF = translateLandmarks(cleanedDF)
 
     normalisedDF = normaliseScale(transformedDF)

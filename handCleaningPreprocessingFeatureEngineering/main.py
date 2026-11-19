@@ -15,6 +15,7 @@ import pandas as pd
 from clean import clean
 from analysis import plotClassDistribution, plotFeatureRangeOfValues, analyseFeatureStatistics
 from preprocess import preprocess
+from featureEngineer import featureEngineer
 
 LANDMARK_DIR_1 = "Hands/Connor_Hand_Images/Landmark_Data/handLandmarks_connor.csv"
 LANDMARK_DIR_2 = "Hands/Giorgio_Hand_Images/Landmark_Data/handLandmarks_giorgio.csv"
@@ -63,7 +64,15 @@ if __name__ == "__main__":
     """
     cleanedDF = clean(combinedDF, landmarkDirs, featureColumns)
 
-    if cleanedDF is not None:
-        preprocessedDF = preprocess(cleanedDF, featureColumns)
-    else:
+    if cleanedDF is None:
         exit("Failed to clean the dataset.")
+
+    """
+    Preprocess the cleaned landmark data.
+    """
+    preprocessedDF = preprocess(cleanedDF)
+
+    """
+    Engineer features from the preprocessed landmark data.
+    """
+    engineeredDF = featureEngineer(preprocessedDF)
