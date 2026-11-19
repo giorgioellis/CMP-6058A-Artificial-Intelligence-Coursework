@@ -33,6 +33,7 @@ def plotClassDistribution(dataframe):
     plt.tight_layout()
     plt.show()
 
+
 def plotFeatureRangeOfValues(dataframe, featureColumns):
     """
     Generates histograms of the distribution of all features in the dataframe.
@@ -42,6 +43,7 @@ def plotFeatureRangeOfValues(dataframe, featureColumns):
     plt.suptitle(f"Distribution of all Hand Landmark Features")
     plt.tight_layout()
     plt.show()
+
 
 def analyseFeatureStatistics(dataframe):
     """

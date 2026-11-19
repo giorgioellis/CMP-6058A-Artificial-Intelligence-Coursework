@@ -20,17 +20,19 @@ def clean(combinedDF, landmarkDirs, featureColumns):
     Returns None if not viable to clean dataset (e.g. unbalanced or missing classes), and cleaned dataframe is viable.
     """
 
+    cleanedDF = combinedDF.copy()
+
     """
     Image name check (duplicates)
     """
     # Check for duplicate image names in the combined dataframe
     print(f"Checking for duplicate image names...")
-    duplicateImages = combinedDF.loc[combinedDF["imageName"].duplicated(), "imageName"].unique().tolist()
+    duplicateImages = cleanedDF.loc[cleanedDF["imageName"].duplicated(), "imageName"].unique().tolist()
 
     if len(duplicateImages) > 0:
         print(f"Duplicate image names found: {duplicateImages} (FAIL)")
-        combinedDF = combinedDF.drop_duplicates(subset="imageName", keep="first") # Remove duplicates, keeping the first occurrence
-        combinedDF = combinedDF.reset_index(drop=True)
+        cleanedDF = cleanedDF.drop_duplicates(subset="imageName", keep="first") # Remove duplicates, keeping the first occurrence
+        cleanedDF = cleanedDF.reset_index(drop=True)
         print(f"Removed {len(duplicateImages)} duplicate image names from the dataset.\n")
     else:
         print("No duplicate image names found (PASS)\n")
@@ -42,13 +44,13 @@ def clean(combinedDF, landmarkDirs, featureColumns):
     # Check and remove columns with null feature values
     print(f"Checking for null feature values...")
     nullImages = []
-    for _, row in combinedDF.iterrows():
+    for _, row in cleanedDF.iterrows():
         if row[featureColumns].isnull().any(): # Check if any feature value is null
             nullImages.append(row["imageName"])
     if len(nullImages) > 0:
         print(f"Images with null feature values: {nullImages} (FAIL)")
-        combinedDF = combinedDF.dropna(subset=featureColumns) # Remove rows with null feature values
-        combinedDF = combinedDF.reset_index(drop=True)
+        cleanedDF = cleanedDF.dropna(subset=featureColumns) # Remove rows with null feature values
+        cleanedDF = cleanedDF.reset_index(drop=True)
         print(f"Removed {len(nullImages)} rows with null feature values from the dataset.\n")
     else:
         print("No images with null feature values found (PASS)\n")
@@ -57,14 +59,14 @@ def clean(combinedDF, landmarkDirs, featureColumns):
     print(f"Checking for all-zero feature rows...")
     zeroImages = []
     zeroImagesIndexes = []
-    for index, row in combinedDF.iterrows():
+    for index, row in cleanedDF.iterrows():
         if (row[featureColumns] == 0.0).all(): # Check if all feature values are zero
             zeroImages.append(row["imageName"])
             zeroImagesIndexes.append(index)
     if len(zeroImages) > 0:
         print(f"Images with all-zero features: {zeroImages} (FAIL)")
-        combinedDF = combinedDF.drop(index=zeroImagesIndexes)
-        combinedDF = combinedDF.reset_index(drop=True)
+        cleanedDF = cleanedDF.drop(index=zeroImagesIndexes)
+        cleanedDF = cleanedDF.reset_index(drop=True)
         print(f"Removed {len(zeroImages)} rows with all-zero features from the dataset.\n")
     else:
         print("No images with all-zero features found (PASS)\n")
@@ -75,13 +77,13 @@ def clean(combinedDF, landmarkDirs, featureColumns):
     xColumns = [f"x{i}" for i in range(21)]
     yColumns = [f"y{i}" for i in range(21)]
     xyColumns = xColumns + yColumns
-    for index, row in combinedDF.iterrows():
+    for index, row in cleanedDF.iterrows():
         if not ((row[xyColumns] >= 0.0) & (row[xyColumns] <= 1.0)).all(): # Check if all x and y feature values are in range [0, 1]
             invalidImages.append(row["imageName"])
     if len(invalidImages) > 0:
         print(f"Images with invalid feature values: {invalidImages} (FAIL)")
-        combinedDF = combinedDF.loc[(combinedDF[xyColumns] >= 0.0).all(axis=1) & (combinedDF[xyColumns] <= 1.0).all(axis=1)] # Remove rows with invalid feature values
-        combinedDF = combinedDF.reset_index(drop=True)
+        cleanedDF = cleanedDF.loc[(cleanedDF[xyColumns] >= 0.0).all(axis=1) & (cleanedDF[xyColumns] <= 1.0).all(axis=1)] # Remove rows with invalid feature values
+        cleanedDF = cleanedDF.reset_index(drop=True)
         print(f"Removed {len(invalidImages)} rows with invalid feature values from the dataset.\n")
     else:
         print("No images with invalid feature values found (PASS)\n")
@@ -92,24 +94,24 @@ def clean(combinedDF, landmarkDirs, featureColumns):
     """
     # Check for missing class labels
     print(f"Checking for missing class labels...")
-    missingLabels = combinedDF.loc[combinedDF['classLabel'].isnull()]
+    missingLabels = cleanedDF.loc[cleanedDF['classLabel'].isnull()]
 
     if len(missingLabels) > 0:
         print(f"Images with missing class labels: {missingLabels['imageName'].tolist()} (FAIL)")
-        combinedDF = combinedDF.dropna(subset=['classLabel']) # Remove rows with missing class labels
-        combinedDF = combinedDF.reset_index(drop=True)
+        cleanedDF = cleanedDF.dropna(subset=['classLabel']) # Remove rows with missing class labels
+        cleanedDF = cleanedDF.reset_index(drop=True)
         print(f"Removed {len(missingLabels)} images with missing class labels from the dataset.\n")
     else:
         print("No images with missing class labels found (PASS)\n")
 
     # Check for invalid class labels (not A-Z)
     print(f"Checking for invalid class labels...")
-    invalidLabels = combinedDF.loc[~combinedDF['classLabel'].isin(alphabet)]
+    invalidLabels = cleanedDF.loc[~cleanedDF['classLabel'].isin(alphabet)]
 
     if len(invalidLabels) > 0:
         print(f"Images with invalid class labels: {invalidLabels['imageName'].tolist()} (FAIL)")
-        combinedDF = combinedDF.loc[combinedDF['classLabel'].isin(alphabet)] # Remove invalid class labels
-        combinedDF = combinedDF.reset_index(drop=True)
+        cleanedDF = cleanedDF.loc[cleanedDF['classLabel'].isin(alphabet)] # Remove invalid class labels
+        cleanedDF = cleanedDF.reset_index(drop=True)
         print(f"Removed {len(invalidLabels)} images with invalid class labels from the dataset.\n")
     else:
         print("No images with invalid class labels found (PASS)\n")
@@ -120,7 +122,7 @@ def clean(combinedDF, landmarkDirs, featureColumns):
     # Check if number of images per class matches the expected, as well as there being 1 class per letter (26)
     print(f"Checking dataset balance and if 1 class per letter exists (26 expected)...")
     expectedClassCounts = 10 * len(landmarkDirs) # 10 images expected per class per directory
-    actualClassCounts = combinedDF['classLabel'].value_counts()
+    actualClassCounts = cleanedDF['classLabel'].value_counts()
 
     if len(actualClassCounts) == 26 and (actualClassCounts == expectedClassCounts).all(): # Dataset balance check: all classes should have the same number of images
         print("Dataset balanced (PASS)\n")
@@ -134,4 +136,4 @@ def clean(combinedDF, landmarkDirs, featureColumns):
                 print(f"Class {letter} has {actualClassCounts[letter]} images, expected {expectedClassCounts}")
         return None # Return None to indicate failure due to unbalanced dataset or missing classes
 
-    return combinedDF
+    return cleanedDF
