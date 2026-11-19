@@ -13,11 +13,13 @@ Includes a Hand Landmark data cleaner, preprocessor and feature engineer for Tas
 
 import pandas as pd
 from clean import clean
+from analysis import plotClassDistribution, plotFeatureRangeOfValues, analyseFeatureStatistics
 
 LANDMARK_DIR_1 = "Hands/Connor_Hand_Images/Landmark_Data/handLandmarks_connor.csv"
 LANDMARK_DIR_2 = "Hands/Giorgio_Hand_Images/Landmark_Data/handLandmarks_giorgio.csv"
 LANDMARK_DIR_3 = "Hands/Jade_Hand_Images/Landmark_Data/handLandmarks_jade.csv"
 landmarkDirs = [LANDMARK_DIR_1, LANDMARK_DIR_2, LANDMARK_DIR_3]
+featureColumns = [f"x{i}" for i in range(21)] + [f"y{i}" for i in range(21)] + [f"z{i}" for i in range(21)]
 
 def combineLandmarkData(landmarkDirs):
     """
@@ -42,5 +44,19 @@ if __name__ == "__main__":
     # Combine landmark data from multiple sources
     combinedDF = combineLandmarkData(landmarkDirs)
 
-    # Clean the combined dataframe
-    cleanedDF = clean(combinedDF, landmarkDirs)
+    """
+    Perform initial analysis on the combined landmark data.
+    """
+    # Analyse the class distribution
+    plotClassDistribution(combinedDF)
+
+    # Analyse the range of values for all features
+    plotFeatureRangeOfValues(combinedDF, featureColumns)
+
+    # Analyse feature statistics
+    analyseFeatureStatistics(combinedDF)
+
+    """
+    Clean the combined landmark data.
+    """
+    cleanedDF = clean(combinedDF, landmarkDirs, featureColumns)

@@ -12,16 +12,16 @@ Includes a Hand Landmark data cleaner for Task 2 Q6
 """
 
 alphabet = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-featureColumns = [f"x{i}" for i in range(21)] + [f"y{i}" for i in range(21)] + [f"z{i}" for i in range(21)]
 
-def clean(combinedDF, landmarkDirs):
+def clean(combinedDF, landmarkDirs, featureColumns):
     """
     Cleans dataset, indicating the problems and removing rows if viable.
+    Deals with identifying and removing noise, outliers, and duplicates.
     Returns None if not viable to clean dataset (e.g. unbalanced or missing classes), and cleaned dataframe is viable.
     """
 
     """
-    Image name check
+    Image name check (duplicates)
     """
     # Check for duplicate image names in the combined dataframe
     print(f"Checking for duplicate image names...")
@@ -37,7 +37,7 @@ def clean(combinedDF, landmarkDirs):
 
 
     """
-    Feature value checks
+    Feature value checks (null, all-zero (noise), invalid values (outliers))
     """
     # Check and remove columns with null feature values
     print(f"Checking for null feature values...")
@@ -53,7 +53,7 @@ def clean(combinedDF, landmarkDirs):
     else:
         print("No images with null feature values found (PASS)\n")
 
-    # Check for all-feature zero rows
+    # Check for all-feature zero rows (indicating noise)
     print(f"Checking for all-zero feature rows...")
     zeroImages = []
     zeroImagesIndexes = []
@@ -68,6 +68,23 @@ def clean(combinedDF, landmarkDirs):
         print(f"Removed {len(zeroImages)} rows with all-zero features from the dataset.\n")
     else:
         print("No images with all-zero features found (PASS)\n")
+
+    # Check for invalid feature values (x and y not in range [0, 1], indicating outlier) - x and y should be normalised already by MediaPipe
+    print(f"Checking for invalid x and y feature values (not in range [0, 1])...")
+    invalidImages = []
+    xColumns = [f"x{i}" for i in range(21)]
+    yColumns = [f"y{i}" for i in range(21)]
+    xyColumns = xColumns + yColumns
+    for index, row in combinedDF.iterrows():
+        if not ((row[xyColumns] >= 0.0) & (row[xyColumns] <= 1.0)).all(): # Check if all x and y feature values are in range [0, 1]
+            invalidImages.append(row["imageName"])
+    if len(invalidImages) > 0:
+        print(f"Images with invalid feature values: {invalidImages} (FAIL)")
+        combinedDF = combinedDF.loc[(combinedDF[xyColumns] >= 0.0).all(axis=1) & (combinedDF[xyColumns] <= 1.0).all(axis=1)] # Remove rows with invalid feature values
+        combinedDF = combinedDF.reset_index(drop=True)
+        print(f"Removed {len(invalidImages)} rows with invalid feature values from the dataset.\n")
+    else:
+        print("No images with invalid feature values found (PASS)\n")
 
 
     """
