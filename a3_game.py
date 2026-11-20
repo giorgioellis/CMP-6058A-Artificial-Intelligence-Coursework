@@ -66,7 +66,7 @@ class Game:
             print(f"made the move: {move}")
             
             try: #!!! must be a way to improve/remove moveInt or imrpove ord use
-                moveInt = (ord(move) - 64) #converts to number, caps start at 65
+                moveInt = (ord(move) - 65) #converts to number, caps start at 65
                 cost = len(self.state.checkActiveNeighbours(moveInt))
                 regionsBefore = self.state.numRegions()
                 
