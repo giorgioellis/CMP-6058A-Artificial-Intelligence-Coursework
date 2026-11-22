@@ -24,6 +24,15 @@ The second plot describing the features range of values shows the frequency of d
 Q6 Findings Explanation
 =======================
 
+(Analysis)
+----------
+The class distribution visualisation demonstrated that all 26 alphabet classes contained an equal number of images, meaning that no class balancing techniques are required. This finding was also considered at the end of the cleaning stage, where it will prevent further processing if the dataset is inbalanced after changes. (Links to cleaning part)
+
+Initially, the feature range histograms showed a lot of variation in landmark coordinates, partially due to differences in the positioning of hands across images, as well as the size of the hand relative to image size.
+After the preprocessing stages, namely wrist-relative transformation (translation) and scale normalisation, the distributions across features (landmark coords) changed as expected. (Links to preprocessing part)
+Translation meant that the landmark coordinates became centered relative to the wrist (hence why x0, y0, and z0 became exactly 0.0 for all data rows), leading to a more consistent representation of the hand irrespective of positioning relative to the image frame.
+Scale normalisation meant that coordinates were scaled according to the Euclidean distance between wrist and middle-finger knuckle, leading to a more consistent representation of hand proportions across images.
+
 (Cleaning)
 ----------
 Duplicates are removed to avoid causing bias in training (where there would be increased favour in learning that specific information).
@@ -34,6 +43,12 @@ Rows with all-zero features are removed as these indicate a failed MediaPipe han
 
 Rows with X and Y features that exceed the range of 0 and 1 are removed as these are invalid coordinates, as it is expected for MediaPipe to normalise these coordinates relative to the original image's dimensions.
 
-Class labels are checked to ensure that all 26 alphabet letters are present, and whole of Q6 processing pipeline will halt otherwise as the requirements are not met.
+Class labels are checked to ensure that all 26 alphabet letters are present, and whole of Q6 processing pipeline will halt otherwise as the requirements are not met, requiring us to perhaps retake images or reprocess.
 
 Class balance is checked as unbalanced data can lead to bias in the learning stage, where a letter class with more data could be favoured over other letters, or one with less data could be underrepresented and not be recognised as accurately.
+
+(Preprocessing)
+---------------
+Landmarks are transformed (translated) relative to a common reference point, in this case the wrist (WRIST - landmark 0), as it is a consistent starting position for all poses. Wrist coordinates are subtracted from every landmark, meaning the wrist then becomes the origin, removing the influence of the hand's position relative to the image frame. This means that it will not matter where the hand is in the image frame.
+
+Landmarks are then normalised after transformation, where the distance between the wrist landmark (WRIST - landmark 0) and the middle finger knuckle (MIDDLE_FINGER_MCP - landmark 9) is used as a scaling factor, as the ratio of this length stays roughly consistent across different hand sizes biologically. This scaling factor is applied to all landmarks, which removes the influence of the hand's size relative to the image frame. This means that the hand size will not matter.
