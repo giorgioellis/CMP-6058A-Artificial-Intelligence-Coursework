@@ -77,3 +77,8 @@ if __name__ == "__main__":
     Engineer features from the preprocessed landmark data.
     """
     engineeredDF = featureEngineer(preprocessedDF)
+
+    """
+    Save the final engineered dataframe to a CSV file.
+    """
+    engineeredDF.to_csv("finalEngineeredData.csv", index=False)

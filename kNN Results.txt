@@ -1,0 +1,46 @@
+Original Features + Engineered Features
+=======================================
+Baseline Hyperparameters Cross-Validation Performance: k=5, Euclidean Distance Metric
+=====================================================================================
+Accuracy: 0.704
+Sensitivity: 0.704
+Specificity: 0.988
+Precision: 0.715
+
+Best Hyperparameters Cross-Validation Performance: k=1, Manhattan Distance Metric
+=================================================================================
+Accuracy: 0.839
+Sensitivity: 0.839
+Specificity: 0.994
+Precision: 0.841
+
+Final Test Set Results: k=1, Manhattan Distance Metric
+======================================================
+Accuracy: 0.827
+Sensitivity: 0.827
+Specificity: 0.993
+Precision: 0.840
+
+
+
+Original Features
+=================
+Baseline Hyperparameters Cross-Validation Performance: k=5, Euclidean Distance Metric
+=====================================================================================
+Accuracy: 0.909
+Sensitivity: 0.909
+Specificity: 0.996
+Precision: 0.911
+
+Best Hyperparameters Cross-Validation Performance: k=1, Euclidean Distance Metric
+=================================================================================
+Accuracy: 0.935
+Specificity: 0.997
+Precision: 0.937
+
+Final Test Set Results: k=1, Euclidean Distance Metric
+======================================================
+Accuracy: 0.928
+Sensitivity: 0.928
+Specificity: 0.997
+Precision: 0.937

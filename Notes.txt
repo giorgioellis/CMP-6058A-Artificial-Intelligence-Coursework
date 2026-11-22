@@ -52,3 +52,7 @@ Class balance is checked as unbalanced data can lead to bias in the learning sta
 Landmarks are transformed (translated) relative to a common reference point, in this case the wrist (WRIST - landmark 0), as it is a consistent starting position for all poses. Wrist coordinates are subtracted from every landmark, meaning the wrist then becomes the origin, removing the influence of the hand's position relative to the image frame. This means that it will not matter where the hand is in the image frame.
 
 Landmarks are then normalised after transformation, where the distance between the wrist landmark (WRIST - landmark 0) and the middle finger knuckle (MIDDLE_FINGER_MCP - landmark 9) is used as a scaling factor, as the ratio of this length stays roughly consistent across different hand sizes biologically. This scaling factor is applied to all landmarks, which removes the influence of the hand's size relative to the image frame. This means that the hand size will not matter.
+
+Q7 Suitable Performance Metrics Choice Explanation
+==================================================
+Several performance metrics were selected (accuracy, sensitivity (recall), specificity and precision), as they provide different perspectives on the classifier's performance. Accuracy was selected as the primary metric, as it measures the overall proporition of correctly classified labels across all the classes. It's a straightforward way of comparing overall performance.
