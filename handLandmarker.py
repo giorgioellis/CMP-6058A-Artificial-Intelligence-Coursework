@@ -18,9 +18,9 @@ import mediapipe as mp
 import numpy as np
 import os
 
-datasetDir = "Hands/Jay_Hand_Images/Edited"
+datasetDir = "Hands/Giorgio_Hand_Images/Edited"
 modelDir = "hand_landmarker.task"
-outputDir = "handLandmarks_jay.csv"
+outputDir = "handLandmarks_giorgio.csv"
 
 BaseOptions = mp.tasks.BaseOptions
 HandLandmarker = mp.tasks.vision.HandLandmarker
