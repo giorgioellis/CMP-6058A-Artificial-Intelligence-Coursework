@@ -12,6 +12,7 @@ Includes a Hand Landmark data analyser for Task 2 Q6
 """
 
 import matplotlib.pyplot as plt
+import pandas as pd
 
 def plotClassDistribution(dataframe):
     """
@@ -50,6 +51,8 @@ def analyseFeatureStatistics(dataframe):
     Generates a summary of statistics for all features in the dataframe.
     """
     featureStats = dataframe.describe().transpose()
+
+    pd.set_option('display.max_rows', None)
 
     print("\nFeature statistics:")
     print(featureStats)

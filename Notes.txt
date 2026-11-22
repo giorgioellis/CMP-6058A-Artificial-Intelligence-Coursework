@@ -1,0 +1,32 @@
+Q5 Data Storage Explanation
+===========================
+
+Format chosen as it's consistent, simple and structured as a table CSV. Compatible for easy use with Pandas, later required in Q6 for the cleaning, preprocessing and feature engineering.
+If hand failed to detect, all feature values set to zero for given row, and handled later in the data cleaning part in Q6.
+Annotated copies of processed images made to be able to visually inspect accuracy of detections, identifying problems.
+
+
+Q6 Analysis Plots
+=================
+
+The initial plot describing the class distribution visually shows the class balance, where all should be equal to 40 initially prior to cleaning.
+
+The second plot describing the features range of values shows the frequency of different values occuring for each feature in its own table, hence why there are 63 tables as 63 original features exist.
+
+
+Q6 Findings Explanation
+=======================
+
+(Cleaning)
+----------
+Duplicates are removed to avoid causing bias in training (where there would be increased favour in learning that specific information).
+
+Null values are removed as will cause errors in the processing pipeline that comes next.
+
+Rows with all-zero features are removed as these indicate a failed MediaPipe hand detection.
+
+Rows with X and Y features that exceed the range of 0 and 1 are removed as these are invalid coordinates, as it is expected for MediaPipe to normalise these coordinates relative to the original image's dimensions.
+
+Class labels are checked to ensure that all 26 alphabet letters are present, and whole of Q6 processing pipeline will halt otherwise as the requirements are not met.
+
+Class balance is checked as unbalanced data can lead to bias in the learning stage, where a letter class with more data could be favoured over other letters, or one with less data could be underrepresented and not be recognised as accurately.

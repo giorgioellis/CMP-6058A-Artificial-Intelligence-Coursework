@@ -120,7 +120,7 @@ def clean(combinedDF, landmarkDirs, featureColumns):
     Class balance and class count check (immediate fail if unbalanced and not 26 classes)
     """
     # Check if number of images per class matches the expected, as well as there being 1 class per letter (26)
-    print(f"Checking dataset balance and if 1 class per letter exists (26 expected)...")
+    print(f"Checking dataset balance...")
     expectedClassCounts = 10 * len(landmarkDirs) # 10 images expected per class per directory
     actualClassCounts = cleanedDF['classLabel'].value_counts()
 
