@@ -6,6 +6,13 @@ If hand failed to detect, all feature values set to zero for given row, and hand
 Annotated copies of processed images made to be able to visually inspect accuracy of detections, identifying problems.
 
 
+Q5 Retries
+==========
+
+Manually prior to Q6, using the landmarked images to visually inspect the MediaPipe detection per image, the dataset is improved by retaking photos where the detection didn't work as expected, for example setting feature coordinates in wrong places, which could cause issues in classification due to incorrect data.
+Comparisons between poses per person were also performed to maintain consistency, and a corresponding chart made for the ASL letters using the finalised poses, as there are various across the Internet.
+
+
 Q6 Analysis Plots
 =================
 
