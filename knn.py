@@ -11,19 +11,19 @@ Includes a K-Nearest Neighbors (KNN) classifier for Task 2 Q7
 
 """
 
-import numpy as np
+import math
 
 def euclidean(x1, x2):
     """
     Computes the Euclidean distance between two numerical feature arrays x1 and x2.
     """
-    return np.sqrt(np.sum((x1 - x2) ** 2))
+    return math.sqrt(sum((a - b) ** 2 for a, b in zip(x1, x2)))
 
 def manhattan(x1, x2):
     """
     Computes the Manhattan distance between two numerical feature arrays x1 and x2.
     """
-    return np.sum(np.abs(x1 - x2))
+    return sum(abs(a - b) for a, b in zip(x1, x2))
 
 def cosineDistance(x1, x2):
     """
@@ -32,12 +32,15 @@ def cosineDistance(x1, x2):
     Returns the cosine distance, being 1 minus the cosine similarity between the two vectors.
     """
     # Calculate dot product of the two point vectors (numerator of cosine formula)
-    dot_product = np.sum(x1 * x2)
+    dot_product = sum(a * b for a, b in zip(x1, x2))
 
     # Calculate magnitude (length) of each vector (denominator of cosine formula is both of these multiplied together)
-    x1Magnitude = np.linalg.norm(x1)
-    x2Magnitude = np.linalg.norm(x2)
+    x1Magnitude = math.sqrt(sum(a ** 2 for a in x1))
+    x2Magnitude = math.sqrt(sum(b ** 2 for b in x2))
     denominator = x1Magnitude * x2Magnitude
+
+    if denominator == 0:
+        return 1.0
 
     cosineSimilarity = dot_product / denominator
 
