@@ -216,7 +216,7 @@ def optimiseDecisionTree(xTrain, yTrain):
     """
     Attempts combinations of hyperparameters (k and distance metric) to find the best performing Decision Tree classifier on the training dataset.
     """
-    maxDepthOptions = range(1, 41) # Test max depth values from 1 to 40
+    maxDepthOptions = range(1, 31) # Test max depth values from 1 to 30
     maxFeaturesOptions = [None, "sqrt", "log2"] # None means all features are considered for splitting
     criterionOptions = ["gini", "entropy"]
 
@@ -242,6 +242,43 @@ def optimiseDecisionTree(xTrain, yTrain):
     bestConfiguration = max(results, key=lambda x: x["accuracy"])
 
     return results, bestConfiguration
+
+
+def plotDecisionTreeHeatmap(results):
+    """
+    Plots a heatmap of the Decision Tree performance metrics (accuracy, sensitivity, specificity, precision) for different combinations of hyperparameters (maxDepth, maxFeatures, criterion).
+    """
+    resultsDF = pd.DataFrame(results)
+    resultsDF["maxFeatures"] = resultsDF["maxFeatures"].fillna("None") # Replace nan with "None" for better readability
+
+    criterionOptions = resultsDF["criterion"].unique()
+
+    plt.figure(figsize=(14, 12))
+
+    for criterion in criterionOptions:
+        # Filter the results for the current criterion
+        filteredResults = resultsDF[resultsDF["criterion"] == criterion]
+
+        # Reshape the filtered results into matrix format for heatmap plotting, with maxDepth as rows and maxFeatures as columns
+        heatmapData = filteredResults.pivot(index="maxDepth", columns="maxFeatures", values="accuracy")
+
+        # Plot the heatmap
+        plt.subplot(1, len(criterionOptions), criterionOptions.tolist().index(criterion) + 1)
+        plt.imshow(heatmapData, interpolation="nearest", cmap=plt.cm.Blues)
+        plt.title(f"Decision Tree - {criterion} Criterion")
+        plt.xlabel("Max Features")
+        plt.ylabel("Max Depth")
+        plt.xticks(range(len(heatmapData.columns)), heatmapData.columns)
+        plt.yticks(range(len(heatmapData.index)), heatmapData.index)
+        plt.colorbar(label="Accuracy")
+
+        for i in range(len(heatmapData)):
+            for j in range(len(heatmapData.columns)):
+                accuracy = heatmapData.iloc[i, j]
+                plt.text(j, i, f"{accuracy:.3f}", ha="center", va="center", color="black", fontsize=7)
+
+    plt.tight_layout()
+    plt.show()
 
 
 def calculateMetrics(confusionMatrix):
@@ -413,6 +450,10 @@ if __name__ == "__main__":
 
     # Find the best hyperparameters for the Decision Tree classifier.
     results, bestConfiguration = optimiseDecisionTree(xTrain, yTrain)
+
+    # Plot heatmap showing Decision Tree performance (accuracy) metric for different combinations of hyperparameters.
+    plotDecisionTreeHeatmap(results)
+
     bestMaxDepth = bestConfiguration["maxDepth"]
     bestCriterion = bestConfiguration["criterion"]
     bestMaxFeatures = bestConfiguration["maxFeatures"]
