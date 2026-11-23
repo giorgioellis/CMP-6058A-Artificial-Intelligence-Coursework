@@ -199,7 +199,7 @@ def plotKNNHeatmap(results):
     resultsDF = pd.DataFrame(results)
 
     # Reshape results into matrix format for heatmap plotting, with distance metrics as rows and k values as columns
-    heatmapData = resultsDF.pivot(index="distanceMetricName", columns="k", values="accuracy")
+    heatmapData = resultsDF.pivot(index="distanceMetric", columns="k", values="accuracy")
 
     # Plot the heatmap
     plt.figure(figsize=(10, 6))
