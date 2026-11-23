@@ -16,6 +16,7 @@ import pandas as pd
 from knn import getKNN, euclidean, manhattan, cosineDistance
 import numpy as np
 import matplotlib.pyplot as plt
+import pickle
 
 engineeredDFPath = "draftEngineeredData.csv"
 
@@ -178,8 +179,7 @@ def optimiseKNN(xTrain, yTrain):
             accuracy, sensitivity, specificity, precision, _ = doKNNCrossValidation(xTrain, yTrain, k, distanceMetric)
             results.append({
                 "k": k,
-                "distanceMetricName": metricName,
-                "distanceMetricFunction": distanceMetric,
+                "distanceMetric": metricName,
                 "accuracy": accuracy,
                 "sensitivity": sensitivity,
                 "specificity": specificity,
@@ -243,7 +243,7 @@ if __name__ == "__main__":
     yTest = np.array(yTest)
 
     # Test the KNN classifier with 5-fold cross-validation and baseline hyperparameters (k=5, Euclidean distance metric).
-    baselineAccuracy, baselineSensitivity, baselineSpecificity, baselinePrecision, baselineConfusionMatrix = doKNNCrossValidation(xTrain, yTrain, k=5, distanceMetric=euclidean)
+    baselineAccuracy, baselineSensitivity, baselineSpecificity, baselinePrecision, baselineConfusionMatrix = doKNNCrossValidation(xTrain, yTrain, k=5, distanceMetric="Euclidean")
     printTitle = "Baseline Hyperparameters Cross-Validation Performance: k=5, Euclidean Distance Metric"
     print(f"{printTitle}\n"
           f"{"=" * len(printTitle)}\n"
@@ -255,30 +255,42 @@ if __name__ == "__main__":
 
     # Find the best hyperparameters for the KNN classifier.
     results, bestConfiguration = optimiseKNN(xTrain, yTrain)
+
     plotKNNHeatmap(results)
+
     bestK = bestConfiguration["k"]
-    bestDistanceMetricName = bestConfiguration["distanceMetricName"]
-    bestDistanceMetricFunction = bestConfiguration["distanceMetricFunction"]
+    bestDistanceMetric = bestConfiguration["distanceMetric"]
+
+    # Save the kNN model with the best hyperparameters to a file for later use.
+    knnModel = {
+        "xTrain": xTrain,
+        "yTrain": yTrain,
+        "bestK": bestK,
+        "distanceMetric": bestDistanceMetric
+    }
+
+    with open("knnModel.pkl", "wb") as f:
+        pickle.dump(knnModel, f)
 
     # Test the KNN classifier with 5-fold cross-validation and newly found best hyperparameters.
-    bestAccuracy, bestSensitivity, bestSpecificity, bestPrecision, bestConfusionMatrix = doKNNCrossValidation(xTrain, yTrain, k=bestK, distanceMetric=bestDistanceMetricFunction)
-    printTitle = f"Best Hyperparameters Cross-Validation Performance: k={bestK}, {bestDistanceMetricName} Distance Metric"
+    bestAccuracy, bestSensitivity, bestSpecificity, bestPrecision, bestConfusionMatrix = doKNNCrossValidation(xTrain, yTrain, k=bestK, distanceMetric=bestDistanceMetric)
+    printTitle = f"Best Hyperparameters Cross-Validation Performance: k={bestK}, {bestDistanceMetric} Distance Metric"
     print(f"{printTitle}\n"
                   f"{"=" * len(printTitle)}\n"
                   f"Accuracy: {bestAccuracy:.3f}\n"
                   f"Sensitivity: {bestSensitivity:.3f}\n"
                   f"Specificity: {bestSpecificity:.3f}\n"
                   f"Precision: {bestPrecision:.3f}\n")
-    plotConfusionMatrix(bestConfusionMatrix, f"5-Fold Cross-Validation Confusion Matrix (Using best Hyperparameters: k={bestK}, {bestDistanceMetricName} Distance Metric)")
+    plotConfusionMatrix(bestConfusionMatrix, f"5-Fold Cross-Validation Confusion Matrix (Using best Hyperparameters: k={bestK}, {bestDistanceMetric} Distance Metric)")
 
     # Test the KNN classifier on the testing set using the best hyperparameters.
-    finalConfusionMatrix = doKNNFold(xTrain, yTrain, xTest, yTest, k=bestK, distanceMetric=bestDistanceMetricFunction)
+    finalConfusionMatrix = doKNNFold(xTrain, yTrain, xTest, yTest, k=bestK, distanceMetric=bestDistanceMetric)
     finalAccuracy, finalSensitivity, finalSpecificity, finalPrecision = calculateMetrics(finalConfusionMatrix)
-    printTitle = f"Final Test Set Results: k={bestK}, {bestDistanceMetricName} Distance Metric"
+    printTitle = f"Final Test Set Results: k={bestK}, {bestDistanceMetric} Distance Metric"
     print(f"{printTitle}\n"
         f"{"=" * len(printTitle)}\n"
         f"Accuracy: {finalAccuracy:.3f}\n"
         f"Sensitivity: {finalSensitivity:.3f}\n"
         f"Specificity: {finalSpecificity:.3f}\n"
         f"Precision: {finalPrecision:.3f}\n")
-    plotConfusionMatrix(finalConfusionMatrix, f"Final Test Set Confusion Matrix (Using best Hyperparameters: k={bestK}, {bestDistanceMetricName} Distance Metric)")
+    plotConfusionMatrix(finalConfusionMatrix, f"Final Test Set Confusion Matrix (Using best Hyperparameters: k={bestK}, {bestDistanceMetric} Distance Metric)")

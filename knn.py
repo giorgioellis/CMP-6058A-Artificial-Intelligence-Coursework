@@ -49,13 +49,23 @@ def cosineDistance(x1, x2):
     return cosineDistance
 
 
-def getKNN(query, trainingDataset, trainingClassLabels, k, distanceMetric=euclidean):
+def getKNN(query, trainingDataset, trainingClassLabels, k, distanceMetric="Euclidean"):
     """
     Computes the k-nearest neighbours of a query point based on a specified distance function (default is Euclidean distance).
     Uses the training dataset and corresponding class labels to determine the k-nearest neighbours of the query point.
     Hyperparameters: k (number of neighbours to consider), distanceMetric (function to compute distance between points).
     Returns the class labels of the k-nearest neighbours.
     """
+    # Determine the distance metric function to use based on the provided distanceMetric string.
+    if distanceMetric == "Euclidean":
+        distanceMetric = euclidean
+    elif distanceMetric == "Manhattan":
+        distanceMetric = manhattan
+    elif distanceMetric == "CosineDistance":
+        distanceMetric = cosineDistance
+    else:
+        raise ValueError(f"Invalid distance metric: {distanceMetric}. Supported metrics are 'Euclidean', 'Manhattan', and 'CosineDistance'.")
+
     distances = []
 
     # Iterate through each pair of training dataset item and corresponding class label, and compute distance between query point and training dataset item, appending the distance and class label together.
