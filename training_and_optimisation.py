@@ -341,7 +341,7 @@ def plotRandomForestHeatmap(results):
         plt.figure(figsize=(14, 12))
         for criterion in criterionOptions:
             # Filter the results for the current criterion
-            filteredResults = resultsDF[resultsDF["criterion"] == criterion & resultsDF["nEstimators"] == nEstimators]
+            filteredResults = resultsDF[(resultsDF["criterion"] == criterion) & (resultsDF["nEstimators"] == nEstimators)]
 
             # Reshape the filtered results into matrix format for heatmap plotting, with maxDepth as rows and maxFeatures as columns
             heatmapData = filteredResults.pivot(index="maxDepth", columns="maxFeatures", values="accuracy")
