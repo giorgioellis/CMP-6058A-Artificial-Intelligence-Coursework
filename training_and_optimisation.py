@@ -171,13 +171,13 @@ def doDecisionTreeFold(xTrainFold, yTrainFold, xValidationFold, yValidationFold,
     return confusionMatrix
 
 
-def doDecisionTreeCrossValidation(xTrain, yTrain, maxDepth, criterion):
+def doDecisionTreeCrossValidation(xTrain, yTrain, maxDepth, maxFeatures, criterion):
     """
     Uses 5-fold cross-validation to evaluate the performance of the Decision Tree classifier on the training dataset.
     Returns the final confusion matrix after aggregating results from all folds.
     """
     # Create Decision Tree with specified hyperparameters
-    decisionTree = DecisionTreeClassifier(max_depth=maxDepth, criterion=criterion, random_state=45)
+    decisionTree = DecisionTreeClassifier(max_depth=maxDepth, max_features=maxFeatures, criterion=criterion, random_state=45)
 
     # Split original dataset into 5 folds, while maintaining same proportion of each class in each fold. Shuffle to avoid bias.
     # Visualisation:
@@ -216,24 +216,27 @@ def optimiseDecisionTree(xTrain, yTrain):
     """
     Attempts combinations of hyperparameters (k and distance metric) to find the best performing Decision Tree classifier on the training dataset.
     """
-    maxDepthOptions = range(1, 21) # Test max depth values from 1 to 20
+    maxDepthOptions = range(1, 41) # Test max depth values from 1 to 40
+    maxFeaturesOptions = [None, "sqrt", "log2"] # None means all features are considered for splitting
     criterionOptions = ["gini", "entropy"]
 
     results = []
 
     # Iterate through each combination of hyperparameters, performing 5-fold cross-validation and storing the results
     for depthOption in maxDepthOptions:
-        for criterionOption in criterionOptions:
-            # print(f"Evaluating Decision Tree with max depth={depthOption} and criterion={criterionOption}")
-            accuracy, sensitivity, specificity, precision, _ = doDecisionTreeCrossValidation(xTrain, yTrain, maxDepth=depthOption, criterion=criterionOption)
-            results.append({
-                "maxDepth": depthOption,
-                "criterion": criterionOption,
-                "accuracy": accuracy,
-                "sensitivity": sensitivity,
-                "specificity": specificity,
-                "precision": precision
-            })
+        for featuresOption in maxFeaturesOptions:
+            for criterionOption in criterionOptions:
+                # print(f"Evaluating Decision Tree with max depth={depthOption} and criterion={criterionOption}")
+                accuracy, sensitivity, specificity, precision, _ = doDecisionTreeCrossValidation(xTrain, yTrain, maxDepth=depthOption, maxFeatures=featuresOption, criterion=criterionOption)
+                results.append({
+                    "maxDepth": depthOption,
+                    "maxFeatures": featuresOption,
+                    "criterion": criterionOption,
+                    "accuracy": accuracy,
+                    "sensitivity": sensitivity,
+                    "specificity": specificity,
+                    "precision": precision
+                })
 
     # Find the best configuration based on the highest accuracy
     bestConfiguration = max(results, key=lambda x: x["accuracy"])
@@ -313,6 +316,9 @@ def plotConfusionMatrix(confusionMatrix, title):
 
 
 if __name__ == "__main__":
+    """
+    Initialise the training and testing datasets
+    """
     engineeredDF = pd.read_csv(engineeredDFPath)
 
     # Make input and output lists from the engineered dataframe, with input being the feature columns and output being the class labels
@@ -334,69 +340,69 @@ if __name__ == "__main__":
     yTest = np.array(yTest)
 
 
-    # """
-    # KNN Classifier Training and Optimisation
-    # """
-    # # Test the KNN classifier with 5-fold cross-validation and baseline hyperparameters (k=5, Euclidean distance metric).
-    # baselineAccuracy, baselineSensitivity, baselineSpecificity, baselinePrecision, baselineConfusionMatrix = doKNNCrossValidation(xTrain, yTrain, k=5, distanceMetric="Euclidean")
-    # printTitle = "kNN Baseline Hyperparameters Cross-Validation Performance: k=5, Euclidean Distance Metric"
-    # print(f"{printTitle}\n"
-    #       f"{"=" * len(printTitle)}\n"
-    #       f"Accuracy: {baselineAccuracy:.3f}\n"
-    #       f"Sensitivity: {baselineSensitivity:.3f}\n"
-    #       f"Specificity: {baselineSpecificity:.3f}\n"
-    #       f"Precision: {baselinePrecision:.3f}\n")
-    # plotConfusionMatrix(baselineConfusionMatrix, "kNN 5-Fold Cross-Validation Confusion Matrix (Using baseline Hyperparameters: k=5, Euclidean Distance Metric)")
+    """
+    KNN Classifier Training and Optimisation
+    """
+    # Test the KNN classifier with 5-fold cross-validation and baseline hyperparameters (k=5, Euclidean distance metric).
+    baselineAccuracy, baselineSensitivity, baselineSpecificity, baselinePrecision, baselineConfusionMatrix = doKNNCrossValidation(xTrain, yTrain, k=5, distanceMetric="Euclidean")
+    printTitle = "kNN Baseline Hyperparameters Cross-Validation Performance: k=5, Euclidean Distance Metric"
+    print(f"{printTitle}\n"
+          f"{"=" * len(printTitle)}\n"
+          f"Accuracy: {baselineAccuracy:.3f}\n"
+          f"Sensitivity: {baselineSensitivity:.3f}\n"
+          f"Specificity: {baselineSpecificity:.3f}\n"
+          f"Precision: {baselinePrecision:.3f}\n")
+    plotConfusionMatrix(baselineConfusionMatrix, "kNN 5-Fold Cross-Validation Confusion Matrix (Using baseline Hyperparameters: k=5, Euclidean Distance Metric)")
 
-    # # Find the best hyperparameters for the KNN classifier.
-    # results, bestConfiguration = optimiseKNN(xTrain, yTrain)
-    # bestK = bestConfiguration["k"]
-    # bestDistanceMetric = bestConfiguration["distanceMetric"]
+    # Find the best hyperparameters for the KNN classifier.
+    results, bestConfiguration = optimiseKNN(xTrain, yTrain)
+    bestK = bestConfiguration["k"]
+    bestDistanceMetric = bestConfiguration["distanceMetric"]
 
-    # # Plot heatmap showing kNN performance (accuracy) metric for different combinations of hyperparameters.
-    # plotKNNHeatmap(results)
+    # Plot heatmap showing kNN performance (accuracy) metric for different combinations of hyperparameters.
+    plotKNNHeatmap(results)
 
-    # # Save the kNN model with the best hyperparameters to a file for later use.
-    # knnModel = {
-    #     "xTrain": xTrain,
-    #     "yTrain": yTrain,
-    #     "bestK": bestK,
-    #     "distanceMetric": bestDistanceMetric
-    # }
+    # Save the kNN model with the best hyperparameters to a file for later use.
+    knnModel = {
+        "xTrain": xTrain,
+        "yTrain": yTrain,
+        "bestK": bestK,
+        "distanceMetric": bestDistanceMetric
+    }
 
-    # with open("knnModel.pkl", "wb") as f:
-    #     pickle.dump(knnModel, f)
+    with open("knnModel.pkl", "wb") as f:
+        pickle.dump(knnModel, f)
 
-    # # Test the KNN classifier with 5-fold cross-validation and newly found best hyperparameters.
-    # bestAccuracy, bestSensitivity, bestSpecificity, bestPrecision, bestConfusionMatrix = doKNNCrossValidation(xTrain, yTrain, k=bestK, distanceMetric=bestDistanceMetric)
-    # printTitle = f"kNN Best Hyperparameters 5-Fold Cross-Validation Performance: k={bestK}, {bestDistanceMetric} Distance Metric"
-    # print(f"{printTitle}\n"
-    #               f"{"=" * len(printTitle)}\n"
-    #               f"Accuracy: {bestAccuracy:.3f}\n"
-    #               f"Sensitivity: {bestSensitivity:.3f}\n"
-    #               f"Specificity: {bestSpecificity:.3f}\n"
-    #               f"Precision: {bestPrecision:.3f}\n")
-    # plotConfusionMatrix(bestConfusionMatrix, f"kNN 5-Fold Cross-Validation Confusion Matrix (Using best Hyperparameters: k={bestK}, {bestDistanceMetric} Distance Metric)")
+    # Test the KNN classifier with 5-fold cross-validation and newly found best hyperparameters.
+    bestAccuracy, bestSensitivity, bestSpecificity, bestPrecision, bestConfusionMatrix = doKNNCrossValidation(xTrain, yTrain, k=bestK, distanceMetric=bestDistanceMetric)
+    printTitle = f"kNN Best Hyperparameters 5-Fold Cross-Validation Performance: k={bestK}, {bestDistanceMetric} Distance Metric"
+    print(f"{printTitle}\n"
+                  f"{"=" * len(printTitle)}\n"
+                  f"Accuracy: {bestAccuracy:.3f}\n"
+                  f"Sensitivity: {bestSensitivity:.3f}\n"
+                  f"Specificity: {bestSpecificity:.3f}\n"
+                  f"Precision: {bestPrecision:.3f}\n")
+    plotConfusionMatrix(bestConfusionMatrix, f"kNN 5-Fold Cross-Validation Confusion Matrix (Using best Hyperparameters: k={bestK}, {bestDistanceMetric} Distance Metric)")
 
-    # # Test the KNN classifier on the testing set using the best hyperparameters.
-    # finalConfusionMatrix = doKNNFold(xTrain, yTrain, xTest, yTest, k=bestK, distanceMetric=bestDistanceMetric)
-    # finalAccuracy, finalSensitivity, finalSpecificity, finalPrecision = calculateMetrics(finalConfusionMatrix)
-    # printTitle = f"Final kNN Test Set Results: k={bestK}, {bestDistanceMetric} Distance Metric"
-    # print(f"{printTitle}\n"
-    #     f"{"=" * len(printTitle)}\n"
-    #     f"Accuracy: {finalAccuracy:.3f}\n"
-    #     f"Sensitivity: {finalSensitivity:.3f}\n"
-    #     f"Specificity: {finalSpecificity:.3f}\n"
-    #     f"Precision: {finalPrecision:.3f}\n")
-    # plotConfusionMatrix(finalConfusionMatrix, f"Final kNN Test Set Confusion Matrix (Using best Hyperparameters: k={bestK}, {bestDistanceMetric} Distance Metric)")
+    # Test the KNN classifier on the testing set using the best hyperparameters.
+    finalConfusionMatrix = doKNNFold(xTrain, yTrain, xTest, yTest, k=bestK, distanceMetric=bestDistanceMetric)
+    finalAccuracy, finalSensitivity, finalSpecificity, finalPrecision = calculateMetrics(finalConfusionMatrix)
+    printTitle = f"Final kNN Test Set Results: k={bestK}, {bestDistanceMetric} Distance Metric"
+    print(f"{printTitle}\n"
+        f"{"=" * len(printTitle)}\n"
+        f"Accuracy: {finalAccuracy:.3f}\n"
+        f"Sensitivity: {finalSensitivity:.3f}\n"
+        f"Specificity: {finalSpecificity:.3f}\n"
+        f"Precision: {finalPrecision:.3f}\n")
+    plotConfusionMatrix(finalConfusionMatrix, f"Final kNN Test Set Confusion Matrix (Using best Hyperparameters: k={bestK}, {bestDistanceMetric} Distance Metric)")
 
 
     """
     Decision Tree Classifier Training and Optimisation
     """
-    # Test the Decision Tree classifier with 5-fold cross-validation and baseline hyperparameters (max depth=5, gini criterion).
-    baselineAccuracy, baselineSensitivity, baselineSpecificity, baselinePrecision, baselineConfusionMatrix = doDecisionTreeCrossValidation(xTrain, yTrain, maxDepth=5, criterion="gini")
-    printTitle = f"Decision Tree Baseline Hyperparameters Cross-Validation Performance: maxDepth=5, gini Criterion"
+    # Test the Decision Tree classifier with 5-fold cross-validation and baseline hyperparameters (max depth=5, max features=None, gini criterion).
+    baselineAccuracy, baselineSensitivity, baselineSpecificity, baselinePrecision, baselineConfusionMatrix = doDecisionTreeCrossValidation(xTrain, yTrain, maxDepth=5, maxFeatures=None, criterion="gini")
+    printTitle = f"Decision Tree Baseline Hyperparameters Cross-Validation Performance: maxDepth=5, maxFeatures=None, gini Criterion"
     print(f"{printTitle}\n"
         f"{"=" * len(printTitle)}\n"
         f"Accuracy: {baselineAccuracy:.3f}\n"
@@ -409,28 +415,29 @@ if __name__ == "__main__":
     results, bestConfiguration = optimiseDecisionTree(xTrain, yTrain)
     bestMaxDepth = bestConfiguration["maxDepth"]
     bestCriterion = bestConfiguration["criterion"]
+    bestMaxFeatures = bestConfiguration["maxFeatures"]
 
     # Test the Decision Tree classifier with 5-fold cross-validation and newly found best hyperparameters.
-    bestAccuracy, bestSensitivity, bestSpecificity, bestPrecision, bestConfusionMatrix = doDecisionTreeCrossValidation(xTrain, yTrain, maxDepth=bestMaxDepth, criterion=bestCriterion)
-    printTitle = f"Decision Tree Best Hyperparameters 5-Fold Cross-Validation Performance: maxDepth={bestMaxDepth}, {bestCriterion} Criterion"
+    bestAccuracy, bestSensitivity, bestSpecificity, bestPrecision, bestConfusionMatrix = doDecisionTreeCrossValidation(xTrain, yTrain, maxDepth=bestMaxDepth, maxFeatures=bestMaxFeatures, criterion=bestCriterion)
+    printTitle = f"Decision Tree Best Hyperparameters 5-Fold Cross-Validation Performance: maxDepth={bestMaxDepth}, maxFeatures={bestMaxFeatures}, {bestCriterion} Criterion"
     print(f"{printTitle}\n"
         f"{"=" * len(printTitle)}\n"
         f"Accuracy: {bestAccuracy:.3f}\n"
         f"Sensitivity: {bestSensitivity:.3f}\n"
         f"Specificity: {bestSpecificity:.3f}\n"
         f"Precision: {bestPrecision:.3f}\n")
-    plotConfusionMatrix(bestConfusionMatrix, f"Decision Tree 5-Fold Cross-Validation Confusion Matrix (Using best Hyperparameters: maxDepth={bestMaxDepth}, {bestCriterion} Criterion)")
+    plotConfusionMatrix(bestConfusionMatrix, f"Decision Tree 5-Fold Cross-Validation Confusion Matrix (Using best Hyperparameters: maxDepth={bestMaxDepth}, maxFeatures={bestMaxFeatures}, {bestCriterion} Criterion)")
 
     # Test the Decision Tree classifier on the testing set using the best hyperparameters.
-    decisionTree = DecisionTreeClassifier(max_depth=bestMaxDepth, criterion=bestCriterion, random_state=45)
+    decisionTree = DecisionTreeClassifier(max_depth=bestMaxDepth, max_features=bestMaxFeatures, criterion=bestCriterion, random_state=45)
     decisionTree.fit(xTrain, yTrain)
     finalConfusionMatrix = doDecisionTreeFold(xTrain, yTrain, xTest, yTest, decisionTree)
     finalAccuracy, finalSensitivity, finalSpecificity, finalPrecision = calculateMetrics(finalConfusionMatrix)
-    printTitle = f"Final Decision Tree Test Set Results: maxDepth={bestMaxDepth}, {bestCriterion} Criterion"
+    printTitle = f"Final Decision Tree Test Set Results: maxDepth={bestMaxDepth}, maxFeatures={bestMaxFeatures}, {bestCriterion} Criterion"
     print(f"{printTitle}\n"
         f"{"=" * len(printTitle)}\n"
         f"Accuracy: {finalAccuracy:.3f}\n"
         f"Sensitivity: {finalSensitivity:.3f}\n"
         f"Specificity: {finalSpecificity:.3f}\n"
         f"Precision: {finalPrecision:.3f}\n")
-    plotConfusionMatrix(finalConfusionMatrix, f"Final Decision Tree Test Set Confusion Matrix (Using best Hyperparameters: maxDepth={bestMaxDepth}, {bestCriterion} Criterion)")
+    plotConfusionMatrix(finalConfusionMatrix, f"Final Decision Tree Test Set Confusion Matrix (Using best Hyperparameters: maxDepth={bestMaxDepth}, maxFeatures={bestMaxFeatures}, {bestCriterion} Criterion)")
