@@ -197,6 +197,35 @@ def optimiseKNN(xTrain, yTrain):
     return results, bestConfiguration
 
 
+def plotKNNHeatmap(results):
+    """
+    Plots a heatmap of the KNN performance metrics (accuracy, sensitivity, specificity, precision) for different combinations of hyperparameters (k and distance metric).
+    """
+    resultsDF = pd.DataFrame(results)
+
+    # Reshape results into matrix format for heatmap plotting, with distance metrics as rows and k values as columns
+    heatmapData = resultsDF.pivot(index="distanceMetricName", columns="k", values="accuracy")
+
+    # Plot the heatmap
+    plt.figure(figsize=(10, 6))
+    plt.imshow(heatmapData, interpolation="nearest", cmap=plt.cm.Blues)
+    plt.title("kNN Hyperparameter Optimisation (5-Fold Cross-Validation) Accuracy")
+    plt.xlabel("k (Number of Neighbours)")
+    plt.ylabel("Distance Metric")
+    plt.xticks(range(len(heatmapData.columns)), heatmapData.columns)
+    plt.yticks(range(len(heatmapData.index)), heatmapData.index)
+    plt.colorbar(label="Accuracy")
+
+    # Add text annotation of accuracy to each cell
+    for i in range(len(heatmapData)):
+            for j in range(len(heatmapData.columns)):
+                accuracy = heatmapData.iloc[i, j]
+                plt.text(j, i, f"{accuracy:.3f}", ha="center", va="center", color="black")
+
+    plt.tight_layout()
+    plt.show()
+
+
 if __name__ == "__main__":
     engineeredDF = pd.read_csv(engineeredDFPath)
 
@@ -231,6 +260,7 @@ if __name__ == "__main__":
 
     # Find the best hyperparameters for the KNN classifier.
     results, bestConfiguration = optimiseKNN(xTrain, yTrain)
+    plotKNNHeatmap(results)
     bestK = bestConfiguration["k"]
     bestDistanceMetricName = bestConfiguration["distanceMetricName"]
     bestDistanceMetricFunction = bestConfiguration["distanceMetricFunction"]
