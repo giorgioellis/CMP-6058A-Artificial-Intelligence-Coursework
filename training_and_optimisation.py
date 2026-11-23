@@ -30,12 +30,7 @@ engineeredFeatureColumns = ["distancethumbToIndex",
     "distanceIndexBaseToTip", 
     "distanceMiddleBaseToTip", 
     "distanceRingBaseToTip", 
-    "distancePinkyBaseToTip", 
-    "jointAngleThumb", 
-    "jointAngleIndex", 
-    "jointAngleMiddle", 
-    "jointAngleRing", 
-    "jointAnglePinky"]
+    "distancePinkyBaseToTip"]
 featureColumns = originalFeatureColumns + engineeredFeatureColumns
 
 

@@ -1,5 +1,5 @@
-Original Features + Engineered Features
-=======================================
+Original Features + Engineered Features (With Joint Angles)
+===========================================================
 Baseline Hyperparameters Cross-Validation Performance: k=5, Euclidean Distance Metric
 =====================================================================================
 Accuracy: 0.704
@@ -21,6 +21,29 @@ Sensitivity: 0.827
 Specificity: 0.993
 Precision: 0.840
 
+
+Original Features + Engineered Features (Without Joint Angles)
+==============================================================
+Baseline Hyperparameters Cross-Validation Performance: k=5, Euclidean Distance Metric
+=====================================================================================
+Accuracy: 0.930
+Sensitivity: 0.930
+Specificity: 0.997
+Precision: 0.933
+
+Best Hyperparameters Cross-Validation Performance: k=1, Euclidean Distance Metric
+=================================================================================
+Accuracy: 0.954
+Sensitivity: 0.954
+Specificity: 0.998
+Precision: 0.956
+
+Final Test Set Results: k=1, Euclidean Distance Metric
+======================================================
+Accuracy: 0.942
+Sensitivity: 0.942
+Specificity: 0.998
+Precision: 0.950
 
 
 Original Features
