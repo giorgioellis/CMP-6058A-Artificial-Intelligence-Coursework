@@ -168,18 +168,18 @@ def optimiseKNN(xTrain, yTrain):
     Attempts combinations of hyperparameters (k and distance metric) to find the best performing KNN classifier on the training dataset.
     """
     kValues = range(1, 16) # Test k values from 1 to 15
-    distanceMetrics = {"Euclidean": euclidean, "Manhattan": manhattan, "Cosine": cosineDistance} # Test Euclidean, Manhattan, and Cosine distance metrics
+    distanceMetrics = ["Euclidean", "Manhattan", "CosineDistance"]
 
     results = []
 
     # Iterate through each combination of hyperparameters, performing 5-fold cross-validation and storing the results
     for k in kValues:
-        for metricName, distanceMetric in distanceMetrics.items():
+        for distanceMetric in distanceMetrics:
             # print(f"Evaluating KNN with k={k} and distance metric={distanceMetric.__name__}")
             accuracy, sensitivity, specificity, precision, _ = doKNNCrossValidation(xTrain, yTrain, k, distanceMetric)
             results.append({
                 "k": k,
-                "distanceMetric": metricName,
+                "distanceMetric": distanceMetric,
                 "accuracy": accuracy,
                 "sensitivity": sensitivity,
                 "specificity": specificity,
