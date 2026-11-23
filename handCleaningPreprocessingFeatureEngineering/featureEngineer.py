@@ -67,7 +67,7 @@ def engineerFingerExtensionDistances(engineeredThumbFingertipDistancesDF):
     return engineeredFingerExtensionDistancesDF
 
 
-def engineerJointAngles(engineeredFingerExtensionDistancesDF):
+def engineerJointAngles(engineeredFingerExtensionDistancesDF): # Now redundant
     """
     Creates 5 new features per hand image based on angles at the finger joints (MCP, PIP, TIP) using the dot product formula for angle calculation.
     Helps distinguish between different finger positions, as folded fingers will have smaller angles at the joints compared to extended fingers.
@@ -129,6 +129,7 @@ def featureEngineer(preprocessedDF):
 
     engineeredFingerExtensionDistancesDF = engineerFingerExtensionDistances(engineeredThumbFingertipDistancesDF)
 
-    engineeredJointAnglesDF = engineerJointAngles(engineeredFingerExtensionDistancesDF)
+    # Made redundant (as was damaging performance), but kept as an example as a tested feature engineering function that was found to be ineffective.
+    # engineeredJointAnglesDF = engineerJointAngles(engineeredFingerExtensionDistancesDF)
 
-    return engineeredJointAnglesDF
+    return engineeredFingerExtensionDistancesDF

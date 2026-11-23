@@ -56,3 +56,12 @@ Landmarks are then normalised after transformation, where the distance between t
 Q7 Suitable Performance Metrics Choice Explanation
 ==================================================
 Several performance metrics were selected (accuracy, sensitivity (recall), specificity and precision), as they provide different perspectives on the classifier's performance. Accuracy was selected as the primary metric, as it measures the overall proporition of correctly classified labels across all the classes. It's a straightforward way of comparing overall performance.
+
+Q7 Hyperparameter Explanations
+==============================
+
+For kNN, k is the count of nearest neighbours to be returned, and distanceMetric allows choice between Euclidean, Manhattan and Cosine Distance distance calculators.
+
+For Decision Tree and Random Forest, max_depth controls how many levels of decisions the tree can make (if 3, only three questions and decisions can be made). max_features None means all features considered, where "sqrt" only considers the square root of the total number of features, whilst "log" considers log base 2 of the number of features. Criterion controls how the model decides on best features when splitting data, where "gini" measures impurity in groups (how mixed classes are in a group), preferring splits that produce mostly one class (in this case mostly one ASL sign), and "entropy" measures uncertainty in groups, using information gain to evaluate splits (perfers those that have a larger uncertainty reduction). Information gain is entropy before - entropy after.
+
+For Random Forest, n_estimators controls the number of decision trees inside the Random Forest, as it is built up of these. A larger number can lead to better predictions, but is slower to train.
