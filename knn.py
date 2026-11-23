@@ -15,15 +15,35 @@ import numpy as np
 
 def euclidean(x1, x2):
     """
-    Computes the Euclidean distance between two points x1 and x2.
+    Computes the Euclidean distance between two numerical feature arrays x1 and x2.
     """
     return np.sqrt(np.sum((x1 - x2) ** 2))
 
 def manhattan(x1, x2):
     """
-    Computes the Manhattan distance between two points x1 and x2.
+    Computes the Manhattan distance between two numerical feature arrays x1 and x2.
     """
     return np.sum(np.abs(x1 - x2))
+
+def cosineDistance(x1, x2):
+    """
+    Computes the Cosine distance between two numerical feature arrays x1 and x2.
+    Formula: cosine distance = 1 - (A . B) / (||A|| * ||B||), where A is x1 and B is x2.
+    Returns the cosine distance, being 1 minus the cosine similarity between the two vectors.
+    """
+    # Calculate dot product of the two point vectors (numerator of cosine formula)
+    dot_product = np.sum(x1 * x2)
+
+    # Calculate magnitude (length) of each vector (denominator of cosine formula is both of these multiplied together)
+    x1Magnitude = np.linalg.norm(x1)
+    x2Magnitude = np.linalg.norm(x2)
+    denominator = x1Magnitude * x2Magnitude
+
+    cosineSimilarity = dot_product / denominator
+
+    cosineDistance = 1 - cosineSimilarity
+    
+    return cosineDistance
 
 
 def getKNN(query, trainingDataset, trainingClassLabels, k, distanceMetric=euclidean):

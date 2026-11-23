@@ -13,7 +13,7 @@ Includes the methods needed, including training and improving classifiers, and p
 
 from sklearn.model_selection import train_test_split, StratifiedKFold
 import pandas as pd
-from knn import getKNN, euclidean, manhattan
+from knn import getKNN, euclidean, manhattan, cosineDistance
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -172,7 +172,7 @@ def optimiseKNN(xTrain, yTrain):
     Attempts combinations of hyperparameters (k and distance metric) to find the best performing KNN classifier on the training dataset.
     """
     kValues = range(1, 16) # Test k values from 1 to 15
-    distanceMetrics = {"Euclidean": euclidean, "Manhattan": manhattan} # Test Euclidean and Manhattan distance metrics
+    distanceMetrics = {"Euclidean": euclidean, "Manhattan": manhattan, "Cosine": cosineDistance} # Test Euclidean, Manhattan, and Cosine distance metrics
 
     results = []
 
