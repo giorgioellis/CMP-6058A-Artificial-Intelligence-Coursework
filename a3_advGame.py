@@ -19,6 +19,8 @@ from tkinter import messagebox
 import os
 import random
 import winsound
+import json
+import datetime
 
 from a1_state import State
 from a2_agent import Agent
@@ -165,6 +167,43 @@ def stopTimer():
         root.after_cancel(timerID)
         timerID = None
 
+def saveReplay(playerA, playerB, winner, moveHistory, map):
+    dateTime = datetime.datetime.now()
+    title = f"{playerA.name} vs {playerB.name} {dateTime.strftime('%Y-%m-%d_%H-%M-%S')}"
+    replayData = { 
+        "Date": dateTime.isoformat(),
+        "PlayerA": {
+            "Name": playerA.name,
+            "Type": playerA.type,
+            "Algorithm": playerA.mode,
+            "Score": playerA.score
+        },
+        "PlayerB": {
+            "Name": playerB.name,
+            "Type": playerB.type,
+            "Algorithm": playerB.mode,
+            "Score": playerB.score
+        },
+        "Winner": winner,
+        "Map": map,
+        "Moves": []
+    }
+    for turn, move in enumerate(moveHistory):
+        playerMove = {
+            "TurnNumber": turn,
+            "Player": move["Name"],
+            "Move": move["Move"],
+            "Score": move["Score"]
+        }
+        replayData["Moves"].append(playerMove)
+    # Getting folder path debugged with AI    
+    folder = os.path.dirname(os.path.abspath(__file__))
+    replaysFolder = os.path.join(folder, "Replays")
+    os.makedirs(replaysFolder, exist_ok=True)
+    filePath = os.path.join(replaysFolder, title + ".json")
+    with open(filePath, "w") as f:
+        json.dump(replayData, f, indent=4)
+
 # =============================================================================
 
 class Player:
@@ -210,7 +249,10 @@ class Game:
         self.state = state
         self.playerA = Player(nameA, agentA, modeA)
         self.playerB = Player(nameB, agentB, modeB)
-        
+        self.moveHistory = []
+        self.map = state.grid
+    
+    
     #Logic behind calling state.move
     def makeMove(self, currPlayer, move):
         playSound("move")
@@ -224,6 +266,10 @@ class Game:
         currPlayer.score -= cost
         if self.state.numRegions() > regionsBefore:
             currPlayer.score += 100
+
+        self.moveHistory.append({ "Name" : currPlayer.name,
+                                  "Move" : move,
+                                  "Score": currPlayer.score})
 
         #check for avalible moves left
         if self.state.checkGameOver():
@@ -310,6 +356,7 @@ class Game:
             button.config(state="disabled")
         updateScores(self)
         root.after(2000, root.destroy)
+        saveReplay(self.playerA, self.playerB, winner, self.moveHistory, self.map)
         return winner, winnerScore
 
 # =============================================================================
