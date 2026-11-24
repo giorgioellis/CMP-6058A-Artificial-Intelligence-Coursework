@@ -1,0 +1,482 @@
+# -*- coding: utf-8 -*-
+"""
+Hinger Project
+Coursework 001 for: CMP-6058A Artificial Intelligence
+
+Includes the advanced game class for Task 2 Q9
+
+@author: B08 (100434892, 100477992, 100476304, 100432669)
+@date:   24/11/2026
+
+"""
+
+# =============================================================================
+
+import tkinter as tk
+from tkinter import ttk
+from tkinter.filedialog import askopenfilename
+import os
+
+from a1_state import State
+from a2_agent import Agent
+
+#GUI variables
+root = None
+buttons = []
+moveVar = None
+playerALabel = None
+playerBLabel = None
+resultLabel = None
+turnLabel = None
+game = None
+setupCancelled = False
+gameCancelled = False
+
+
+# =============================================================================
+
+#GUI functions
+def stateGUI(state):
+    global buttons, moveVar
+    
+    moveVar = tk.StringVar(root)
+    buttons = []
+
+    
+        
+    boardFrame = tk.Frame(root)
+    boardFrame.pack(pady=20)
+    fileButton = tk.Button(root, text="Input Move Via ASL", width=15, height=2, font=("Arial", 12, "bold"), relief="flat", bd=0, bg="light grey", activebackground="blue", command=openFileExplorer)
+    fileButton.place(x=225, y=625)
+    for i in range(25):
+        button = tk.Button(boardFrame, text=chr(i + 65), width=8, height=3,
+            font=("Arial", 12, "bold"), relief="flat", bd=0, 
+            activebackground="blue", command=lambda x=i: detectPress(x))
+
+        button.grid(row=i // 5,column=i % 5, padx=2,pady=2)
+        buttons.append(button)
+
+    updateBoard(state)
+    
+def openFileExplorer():
+    fn = askopenfilename()
+    print("file:", fn)
+
+def detectPress(move):
+    #detects a button press and returns its letter through moveVar
+    moveVar.set(chr(move + 65))
+
+
+def flashGrid(move, color="blue"): #flashes the given frid position the color
+    index = ord(move.upper()) - 65
+
+    #Exits function if move Z is called (through exiting the game)
+    if (index == 25):
+        return
+    
+    buttons[index].config(bg=color, fg="white")
+    root.update_idletasks()
+    root.after(400, lambda: updateBoard(game.state))
+
+
+def updateBoard(state):
+    for i in range(25):
+        if state.grid[i] == 1:
+            buttons[i].config(state="normal", bg="#4CAF50", fg="white")
+        else:
+            buttons[i].config(state="normal", bg="#777777", fg="white")
+    root.update_idletasks()
+
+
+def updateScores(game):
+    playerALabel.config(text=f"{game.playerA.name}: {game.playerA.score}")
+    playerBLabel.config(text=f"{game.playerB.name}: {game.playerB.score}")
+    root.update()
+
+
+def updateTurn(player):
+    #displays whose turn it is
+    turnLabel.config(text=f"{player.name}'s turn")
+
+# =============================================================================
+
+class Player:
+    def __init__(self, name="unknownHuman", agent=None, mode="alphabeta"):
+        self.score = 100
+        self.agent = agent
+        self.mode = mode
+        if agent is None:
+            self.type = "human"
+            self.name = name
+        else:
+            self.type = "agent"
+            self.name = name if name != "unknownHuman" else agent.name
+
+    #!!!Impliment modes? make model use specific algorithm(s), current implimentation in agent is scuffed
+    def getMove(self, state):
+        if self.type == "human":
+            moveVar.set("")
+            root.wait_variable(moveVar)
+
+            if gameCancelled:
+                return None
+
+            return moveVar.get()
+    
+        #delay befro displaying the agents move
+        print("Agent is thinking")
+        move = self.agent.next_move(state, self.mode)
+        delay = tk.IntVar(root)
+        root.after(1000, lambda: delay.set(1))
+        root.wait_variable(delay)
+        
+        return move
+
+# =============================================================================
+
+class Game:
+    def __init__(self, state, nameA, nameB, agentA, agentB, modeA="alphabeta", modeB="alphabeta"):
+        self.state = state
+        self.playerA = Player(nameA, agentA, modeA)
+        self.playerB = Player(nameB, agentB, modeB)
+        
+    #Logic behind calling state.move
+    def makeMove(self, currPlayer, move):
+        moveInt = ord(move) - 65 #captial letter as input; converted A=65
+        cost = len(self.state.checkActiveNeighbours(moveInt))
+        regionsBefore = self.state.numRegions()
+
+        self.state.move(move)
+        
+        #score calculation
+        currPlayer.score -= cost
+        if self.state.numRegions() > regionsBefore:
+            currPlayer.score += 100
+
+        #check for avalible moves left
+        if self.state.checkGameOver():
+            return True
+        return False
+
+
+    def match(self):
+        currPlayer = self.playerA
+        gameOver = False
+        winner = None
+        winnerScore = None
+
+        while not gameOver:
+            
+            #gets the move the agent wants to make
+            move = currPlayer.getMove(self.state)
+
+            # Forfeits the game if escape key pressed and current player is a human
+            if gameCancelled:
+                if currPlayer == self.playerA and self.playerA.type == "human":
+                    winner = self.playerB.name
+                    winnerScore = self.playerB.score
+                elif currPlayer == self.playerB and self.playerB.type == "human":
+                    winner = self.playerA.name
+                    winnerScore = self.playerA.score
+                break
+
+            try: #trys to make a move, if invalid will raise exception
+                gameOver = self.makeMove(currPlayer, move)
+                updateBoard(self.state)
+                updateScores(self)
+                flashGrid(move)
+               
+            
+            except Exception: #if an invalid move is made
+                print("Invalid move; the current player losses\n")
+                flashGrid(move, "red") #flash the illegal move
+                if currPlayer == self.playerA: #sets non current player to winner
+                    winner = self.playerB.name
+                else:
+                    winner = self.playerA.name
+                gameOver = True
+                break
+
+            #exits if game over
+            if gameOver:
+                break
+
+            #update current player
+            if currPlayer == self.playerA:
+                currPlayer = self.playerB
+            else:
+                currPlayer = self.playerA
+            updateTurn(currPlayer)
+
+        #determines the winner
+        if winner == None:
+            if self.playerA.score > self.playerB.score:
+                winner = self.playerA.name
+                winnerScore = self.playerA.score
+    
+            elif self.playerB.score > self.playerA.score:
+                winner = self.playerB.name
+                winnerScore = self.playerB.score
+    
+            else: winnerScore = None
+        else: winnerScore = None
+    
+        #display the winner
+        if winner == None: resultLabel.config(text="It's a draw!")
+        else: resultLabel.config(text=f"The winner is {winner}!")
+        turnLabel.config(text="GAME OVER")
+    
+        #disable board after game over
+        for button in buttons:
+            button.config(state="disabled")
+        updateScores(self)
+        root.after(2000, root.destroy)
+        return winner, winnerScore
+
+# =============================================================================
+
+#board generation
+def initState(method="Map A"):
+    state = State([1,1,0,0,1, #!!! Tmp, impliment better board options 
+                   1,1,0,0,0,
+                   0,0,1,1,1,
+                   0,0,0,1,1,
+                   0,0,0,0,1])
+
+    if method =="Map B":
+        state = State([1,1,0,1,1,
+                       1,1,0,0,0,
+                       1,0,1,1,1,
+                       0,1,0,1,0,
+                       1,1,0,1,1])
+    return state
+
+
+#has built in setup screen
+def playSetup(root):
+    setupData = None #trap card
+    players = {}
+    
+    tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=15)
+    
+    def retrieveSetup():
+        nonlocal setupData #trap card - uses the shared variable to bypass tinkter
+        
+        agentA = None #Human
+        agentB = None        
+        if players[1]["type"].get() == "Agent":
+            agentA = Agent(["minimax", "alphabeta", "montecarlo"])
+        if players[2]["type"].get() == "Agent":
+            agentB = Agent(["minimax", "alphabeta", "montecarlo"])
+        
+        modeA = players[1]["algorithm"].get()
+        modeB = players[2]["algorithm"].get()
+        
+        nameA = players[1]["name"].get()
+        nameB = players[2]["name"].get()
+        
+        generationMethod = generation.get()
+        state = initState(generationMethod)
+        
+        setupData = state, nameA, nameB, agentA, agentB, modeA, modeB
+        root.quit()
+
+    for eachPlayer in range(2):
+        playerNum = eachPlayer + 1
+        
+        #player 1/2 header
+        tk.Label(root, text=f"Player {playerNum}", font=("Arial", 12, "bold")).pack(pady=(10, 5))
+        
+        #name input field
+        playerName = tk.Entry(root)
+        playerName.insert(0, f"Name{playerNum}")
+        playerName.pack(pady=5)
+        
+        #Type dropdown
+        playerType = ttk.Combobox(root, values=["Human", "Agent"], state="readonly")
+        playerType.set("Human")
+        playerType.pack(pady=5)
+        
+        #algo dropdown
+        algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
+        algorithm.set("alphabeta")
+        algorithm.pack(pady=5)
+        
+        #stores widget data to be got later
+        players[playerNum] = { "type": playerType, "name": playerName, "algorithm": algorithm}
+        
+    tk.Label(root, text="Board Generation", font=("Arial", 12, "bold")).pack(pady=(10, 5))
+    
+    #map dropdown
+    generation = ttk.Combobox(root, values=["Map A", "Map B", "Noise"], state="readonly")
+    generation.set("Map A")
+    generation.pack(pady=5)
+    
+    tk.Button(root, text="Start Game", command=retrieveSetup).pack(pady=20)
+        
+    root.mainloop()
+    return setupData
+
+
+# =============================================================================
+# def play(state, agentA, agentB):
+#     game = Game(state, agentA, agentB)
+#     return game.match()
+# =============================================================================
+
+# #play function as defined in spec using GUI
+def play(state, agentA, agentB):
+    global root, game, playerALabel, playerBLabel, turnLabel, resultLabel
+
+    root = tk.Tk()
+    root.title("Hinger")
+    root.geometry("600x700")
+    #gui settings
+    tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=10) #!!!standardise settings
+
+    playerALabel = tk.Label(root, font=("Arial", 14, "bold"))
+    playerALabel.pack()
+
+    playerBLabel = tk.Label(root, font=("Arial", 14, "bold"))
+    playerBLabel.pack()
+
+    turnLabel = tk.Label(root, font=("Arial", 14))
+    turnLabel.pack(pady=10)
+
+    resultLabel = tk.Label(root, font=("Arial", 18, "bold"), fg="green")
+    resultLabel.pack(pady=10)
+
+    #create game
+    game = Game(state, "Player A", "Player B", agentA, agentB)
+
+    #create board
+    stateGUI(state)
+
+    updateScores(game)
+    updateTurn(game.playerA)
+
+    #start game and store result
+    result = game.match()
+
+    root.mainloop()
+
+    return result
+
+def destroyWindow(event=None, closeWindow=False):
+    global setupCancelled, gameCancelled
+
+    setupCancelled = True
+    gameCancelled = True
+
+    if closeWindow:
+        root.destroy()
+        os._exit(0)
+
+    if moveVar is not None:
+        moveVar.set("Z")
+    else:
+        root.quit()
+    
+
+def setupAndPlay():
+    global root, playerALabel, playerBLabel, resultLabel, turnLabel, game, setupCancelled
+    #main
+    if __name__ == "__main__":
+
+        setupCancelled = False
+    
+        root = tk.Tk()
+        root.title("Hinger")
+        root.geometry("600x700")
+        root.bind("<Escape>", destroyWindow)
+        # Ends whole process if x button pressed
+        root.protocol("WM_DELETE_WINDOW", lambda: destroyWindow(closeWindow=True))
+        setupData = playSetup(root)
+
+        if setupCancelled:
+            return
+    
+        if setupData is not None:
+            state, nameA, nameB, agentA, agentB, modeA, modeB = setupData
+    
+            #remove setup screen
+            for widget in root.winfo_children():
+                widget.destroy()
+    
+            root.title("Hinger")
+    
+            #player information
+            tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=10) #!!!standardise settings
+    
+            playerALabel = tk.Label(root, font=("Arial", 14, "bold"))
+            playerALabel.pack()
+    
+            playerBLabel = tk.Label(root, font=("Arial", 14, "bold"))
+            playerBLabel.pack()
+    
+            turnLabel = tk.Label(root, font=("Arial", 14))
+            turnLabel.pack(pady=10)
+    
+            resultLabel = tk.Label(root, font=("Arial", 18, "bold"), fg="green")
+            resultLabel.pack(pady=10)
+    
+            #create game
+            game = Game(state, nameA, nameB, agentA, agentB, modeA, modeB)
+    
+            #create board once
+            stateGUI(state)
+    
+            updateScores(game)
+            updateTurn(game.playerA)
+    
+            #start game
+            game.match()
+
+            #keeps window open 
+            root.mainloop()
+    
+        else:
+            root.destroy()
+
+
+
+
+
+# =============================================================================
+
+# =============================================================================
+# #single game
+# if __name__ == "__main__":
+#     setupAndPlay()
+# =============================================================================
+
+
+
+
+#test cases #!!! Add more test cases
+def test1():
+    state = State([1,1,0,0,1,
+                   1,0,0,0,0,
+                   0,0,1,0,1,
+                   0,0,0,1,0,
+                   0,0,0,0,1])
+    agentA = Agent(["minimax", "alphabeta", "montecarlo"])
+    agentB = Agent(["minimax", "alphabeta", "montecarlo"])
+    print(f"\n\n\nThis is the result of test1: \n{play(state, agentA, agentB)}\n\n\n")
+    
+def test2():
+      state = State([1,1,0,1,1,
+                     1,1,0,1,0,
+                     0,1,0,1,1,
+                     0,0,0,1,1,
+                     1,1,1,0,1])
+      agentA = None
+      agentB = None
+      print(f"\n\n\nThis is the result of test2: \n{play(state, agentA, agentB)}\n\n\n")
+  
+
+
+if __name__ == "__main__":
+    setupAndPlay()
+    #test1()
+    #test2()
