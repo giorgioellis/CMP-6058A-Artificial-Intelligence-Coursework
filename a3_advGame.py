@@ -48,6 +48,8 @@ moveTimer = None
 outOfTime = False
 timerID = None
 countdown = "30"
+moveUi = None
+moveCount = "0"
 # =============================================================================
 
 #GUI functions
@@ -135,6 +137,11 @@ def updateTimer():
             outOfTime = True
             moveVar.set("Z")
 
+def updateMoveCount():
+    global moveCount, moveUi
+    moveCount = int(moveUi.get()) + 1
+    moveUi.set(moveCount)
+
 def resetTimer():
     global timerID, moveTimer, outOfTime
 
@@ -168,6 +175,8 @@ class Player:
 
     #!!!Impliment modes? make model use specific algorithm(s), current implimentation in agent is scuffed
     def getMove(self, state):
+        updateMoveCount()
+        
         if self.type == "human":
             moveVar.set("")
             resetTimer()
@@ -449,7 +458,7 @@ def destroyWindow(event=None, closeWindow=False):
     
 
 def setupAndPlay():
-    global root, playerALabel, playerBLabel, resultLabel, turnLabel, game, setupCancelled, moveTimer
+    global root, playerALabel, playerBLabel, resultLabel, turnLabel, game, setupCancelled, moveTimer, moveUi
     #main
     if __name__ == "__main__":
 
@@ -459,6 +468,7 @@ def setupAndPlay():
         root.title("Hinger")
         root.geometry("600x700")
         moveTimer = tk.StringVar(root, value=countdown)
+        moveUi = tk.StringVar(root, value=moveCount)
         root.bind("<Escape>", destroyWindow)
         # Ends whole process if x button pressed
         root.protocol("WM_DELETE_WINDOW", lambda: destroyWindow(closeWindow=True))
@@ -481,6 +491,11 @@ def setupAndPlay():
 
             timer = tk.Label(root, textvariable=moveTimer, font=("Arial", 28, "bold"))
             timer.place(x=500, y=70)
+
+            totalMoves = tk.Label(root, text="Turn:", font=("Arial", 28, "bold"))
+            totalMoves.place(x=40, y=70)
+            moveCounter = tk.Label(root, textvariable=moveUi, font=("Arial", 28, "bold"))
+            moveCounter.place(x=140, y=70)
 
             playerALabel = tk.Label(root, font=("Arial", 14, "bold"))
             playerALabel.pack()
