@@ -16,7 +16,9 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter.filedialog import askopenfilename
 from tkinter import messagebox
+from tkinter import StringVar
 import os
+import time
 
 from a1_state import State
 from a2_agent import Agent
@@ -32,8 +34,10 @@ turnLabel = None
 game = None
 setupCancelled = False
 gameCancelled = False
-
-
+moveTimer = None
+outOfTime = False
+timerID = None
+countdown = "15"
 # =============================================================================
 
 #GUI functions
@@ -99,7 +103,6 @@ def updateBoard(state):
             buttons[i].config(state="normal", bg="#777777", fg="white")
     root.update_idletasks()
 
-
 def updateScores(game):
     playerALabel.config(text=f"{game.playerA.name}: {game.playerA.score}")
     playerBLabel.config(text=f"{game.playerB.name}: {game.playerB.score}")
@@ -109,6 +112,35 @@ def updateScores(game):
 def updateTurn(player):
     #displays whose turn it is
     turnLabel.config(text=f"{player.name}'s turn")
+
+def updateTimer():
+        global moveTimer, outOfTime, moveVar, timerID
+
+        currentTime = int(moveTimer.get())
+
+        if currentTime > 0:
+            moveTimer.set(currentTime - 1)
+            timerID = root.after(1000, updateTimer)
+        else:
+            outOfTime = True
+            moveVar.set("Z")
+
+def resetTimer():
+    global timerID, moveTimer, outOfTime
+
+    if timerID is not None:
+        root.after_cancel(timerID)
+
+    outOfTime = False
+    moveTimer.set(countdown)
+    timerID = root.after(1000, updateTimer) 
+
+def stopTimer():
+    global timerID
+
+    if timerID is not None:
+        root.after_cancel(timerID)
+        timerID = None
 
 # =============================================================================
 
@@ -128,8 +160,9 @@ class Player:
     def getMove(self, state):
         if self.type == "human":
             moveVar.set("")
+            resetTimer()
             root.wait_variable(moveVar)
-
+            stopTimer()
             if gameCancelled:
                 return None
 
@@ -172,10 +205,20 @@ class Game:
 
 
     def match(self):
+        global outOfTime
         currPlayer = self.playerA
         gameOver = False
         winner = None
         winnerScore = None
+
+        def assignWinner(currPlayer):
+            if currPlayer == self.playerA and self.playerA.type == "human":
+                winner = self.playerB.name
+                winnerScore = self.playerB.score
+            elif currPlayer == self.playerB and self.playerB.type == "human":
+                winner = self.playerA.name
+                winnerScore = self.playerA.score
+            return winner, winnerScore
 
         while not gameOver:
             
@@ -183,13 +226,8 @@ class Game:
             move = currPlayer.getMove(self.state)
 
             # Forfeits the game if escape key pressed and current player is a human
-            if gameCancelled:
-                if currPlayer == self.playerA and self.playerA.type == "human":
-                    winner = self.playerB.name
-                    winnerScore = self.playerB.score
-                elif currPlayer == self.playerB and self.playerB.type == "human":
-                    winner = self.playerA.name
-                    winnerScore = self.playerA.score
+            if gameCancelled or outOfTime:
+                winner, winnerScore = assignWinner(currPlayer)
                 break
 
             try: #trys to make a move, if invalid will raise exception
@@ -338,7 +376,7 @@ def playSetup(root):
 
 # #play function as defined in spec using GUI
 def play(state, agentA, agentB):
-    global root, game, playerALabel, playerBLabel, turnLabel, resultLabel
+    global root, game, playerALabel, playerBLabel, turnLabel, resultLabel, moveTimer
 
     root = tk.Tk()
     root.title("Hinger")
@@ -391,7 +429,7 @@ def destroyWindow(event=None, closeWindow=False):
     
 
 def setupAndPlay():
-    global root, playerALabel, playerBLabel, resultLabel, turnLabel, game, setupCancelled
+    global root, playerALabel, playerBLabel, resultLabel, turnLabel, game, setupCancelled, moveTimer
     #main
     if __name__ == "__main__":
 
@@ -400,6 +438,7 @@ def setupAndPlay():
         root = tk.Tk()
         root.title("Hinger")
         root.geometry("600x700")
+        moveTimer = tk.StringVar(root, value=countdown)
         root.bind("<Escape>", destroyWindow)
         # Ends whole process if x button pressed
         root.protocol("WM_DELETE_WINDOW", lambda: destroyWindow(closeWindow=True))
@@ -419,7 +458,10 @@ def setupAndPlay():
     
             #player information
             tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=10) #!!!standardise settings
-    
+
+            timer = tk.Label(root, textvariable=moveTimer, font=("Arial", 28, "bold"))
+            timer.place(x=500, y=70)
+
             playerALabel = tk.Label(root, font=("Arial", 14, "bold"))
             playerALabel.pack()
     
