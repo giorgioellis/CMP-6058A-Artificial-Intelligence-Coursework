@@ -1,0 +1,20 @@
+kNN Baseline Hyperparameters Cross-Validation Performance: k=5, Euclidean Distance Metric
+=========================================================================================
+Accuracy: 0.933
+Sensitivity: 0.933
+Specificity: 0.997
+Precision: 0.934
+
+kNN Best Hyperparameters 5-Fold Cross-Validation Performance: k=1, Euclidean Distance Metric
+============================================================================================
+Accuracy: 0.956
+Sensitivity: 0.956
+Specificity: 0.998
+Precision: 0.957
+
+Final kNN Test Set Results: k=1, Euclidean Distance Metric
+==========================================================
+Accuracy: 0.962
+Sensitivity: 0.962
+Specificity: 0.998
+Precision: 0.967
