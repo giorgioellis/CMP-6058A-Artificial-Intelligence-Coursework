@@ -16,25 +16,14 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 import pandas as pd
 from knn import getKNN
+from handCleaningPreprocessingFeatureEngineering.main import featureColumns
 import numpy as np
 import matplotlib.pyplot as plt
 import pickle
 
-engineeredDFPath = "draftEngineeredData.csv"
 
-originalFeatureColumns = ([f"x{i}" for i in range(21)] + 
-    [f"y{i}" for i in range(21)] + 
-    [f"z{i}" for i in range(21)])
-engineeredFeatureColumns = ["distancethumbToIndex", 
-    "distancethumbToMiddle", 
-    "distancethumbToRing", 
-    "distancethumbToPinky", 
-    "distanceThumbBaseToTip", 
-    "distanceIndexBaseToTip", 
-    "distanceMiddleBaseToTip", 
-    "distanceRingBaseToTip", 
-    "distancePinkyBaseToTip"]
-featureColumns = originalFeatureColumns + engineeredFeatureColumns
+# Path to the engineered landmark data CSV file
+engineeredDFPath = "EngineeredData.csv"
 
 
 """

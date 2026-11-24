@@ -1,0 +1,20 @@
+Decision Tree Baseline Hyperparameters Cross-Validation Performance: maxDepth=5, maxFeatures=None, gini Criterion
+=================================================================================================================
+Accuracy: 0.536
+Sensitivity: 0.536
+Specificity: 0.981
+Precision: 0.692
+
+Decision Tree Best Hyperparameters 5-Fold Cross-Validation Performance: maxDepth=8, maxFeatures=None, entropy Criterion
+=======================================================================================================================
+Accuracy: 0.877
+Sensitivity: 0.877
+Specificity: 0.995
+Precision: 0.878
+
+Final Decision Tree Test Set Results: maxDepth=8, maxFeatures=None, entropy Criterion
+=====================================================================================
+Accuracy: 0.899
+Sensitivity: 0.899
+Specificity: 0.996
+Precision: 0.917

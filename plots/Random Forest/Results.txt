@@ -1,0 +1,20 @@
+Random Forest Baseline Hyperparameters Cross-Validation Performance: n_estimators=100, maxDepth=5, maxFeatures=None, gini Criterion
+===================================================================================================================================
+Accuracy: 0.864
+Sensitivity: 0.864
+Specificity: 0.995
+Precision: 0.863
+
+Random Forest Best Hyperparameters 5-Fold Cross-Validation Performance: n_estimators=350, maxDepth=13, maxFeatures=log2, gini Criterion
+=======================================================================================================================================
+Accuracy: 0.959
+Sensitivity: 0.959
+Specificity: 0.998
+Precision: 0.960
+
+Final Random Forest Test Set Results: n_estimators=350, maxDepth=13, maxFeatures=log2, gini Criterion
+=====================================================================================================
+Accuracy: 0.952
+Sensitivity: 0.952
+Specificity: 0.998
+Precision: 0.956

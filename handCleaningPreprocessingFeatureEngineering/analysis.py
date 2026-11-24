@@ -13,6 +13,7 @@ Includes a Hand Landmark data analyser for Task 2 Q6
 
 import matplotlib.pyplot as plt
 import pandas as pd
+import math
 
 def plotClassDistribution(dataframe):
     """
@@ -39,7 +40,10 @@ def plotFeatureRangeOfValues(dataframe, featureColumns):
     """
     Generates histograms of the distribution of all features in the dataframe.
     """
-    dataframe[featureColumns].hist(bins=20, figsize=(20, 15), layout=(7, 9))
+    numFeatures = len(featureColumns)
+    cols = 9
+    rows = math.ceil(numFeatures / cols)
+    dataframe[featureColumns].hist(bins=20, figsize=(20, 15), layout=(rows, cols))
 
     plt.suptitle(f"Distribution of all Hand Landmark Features")
     plt.tight_layout()
