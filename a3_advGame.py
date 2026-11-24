@@ -16,9 +16,8 @@ import tkinter as tk
 from tkinter import ttk
 from tkinter.filedialog import askopenfilename
 from tkinter import messagebox
-from tkinter import StringVar
 import os
-import time
+import random
 
 from a1_state import State
 from a2_agent import Agent
@@ -48,7 +47,7 @@ gameCancelled = False
 moveTimer = None
 outOfTime = False
 timerID = None
-countdown = "15"
+countdown = "30"
 # =============================================================================
 
 #GUI functions
@@ -310,6 +309,16 @@ def initState(method="Map A"):
                        1,0,1,1,1,
                        0,1,0,1,0,
                        1,1,0,1,1])
+    if method =="Noise":
+        noiseMap = []
+        cells = 25
+        minimumActiveCells = random.randint(8, 25)
+        for i in range(minimumActiveCells):
+            noiseMap.append(1)
+        for x in range(cells - minimumActiveCells):
+            noiseMap.append(0)
+        random.shuffle(noiseMap)
+        state = State(noiseMap)
     return state
 
 
