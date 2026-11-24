@@ -1,19 +1,36 @@
+# -*- coding: utf-8 -*-
 """
 Hinger Project
 Coursework 001 for: CMP-6058A Artificial Intelligence
 
-Includes gameplay loop integrated with pose recognition functionality for Task 2 Q8
+Includes the advanced game class for Task 2 Q9
 
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   24/11/2026
 
 """
 
+# =============================================================================
+
 import tkinter as tk
 from tkinter import ttk
+from tkinter.filedialog import askopenfilename
+from tkinter import messagebox
+import os
 
 from a1_state import State
 from a2_agent import Agent
+
+"""
+TODO:
+- check subdir "models" contains a pickle file and unserialise it
+- recheck for the loaded/unserialised file each go of the gameplay loop
+- store recorded unseen set of demo alphabet imgs
+- 
+- get_move() modified to process a stored test image
+- leave space for a function to process a live camera stream
+
+"""
 
 #GUI variables
 root = None
@@ -24,6 +41,9 @@ playerBLabel = None
 resultLabel = None
 turnLabel = None
 game = None
+setupCancelled = False
+gameCancelled = False
+
 
 # =============================================================================
 
@@ -34,9 +54,12 @@ def stateGUI(state):
     moveVar = tk.StringVar(root)
     buttons = []
 
+    
+        
     boardFrame = tk.Frame(root)
     boardFrame.pack(pady=20)
-
+    fileButton = tk.Button(root, text="Input Move Via ASL", width=15, height=2, font=("Arial", 12, "bold"), relief="flat", bd=0, bg="light grey", activebackground="blue", command=handleASLInput)
+    fileButton.place(x=225, y=625)
     for i in range(25):
         button = tk.Button(boardFrame, text=chr(i + 65), width=8, height=3,
             font=("Arial", 12, "bold"), relief="flat", bd=0, 
@@ -46,7 +69,21 @@ def stateGUI(state):
         buttons.append(button)
 
     updateBoard(state)
+    
+def handleASLInput():
+    filePath = askopenfilename()
+    print(filePath)
+    letter = processASLInput(filePath)
+    confirmInput = messagebox.askquestion(title="Confirm Input", message="MediaPipe has detected your ASL input as: " + letter + " Do you wish to submit " + letter + " as your move?")
+    if confirmInput == "yes":
+        moveVar.set(letter)
 
+def processASLInput(file):
+    # PROCESS FILE INPUT HERE USING MEDIAPIPE
+    # The current solution is temporary and only grabs the name of the letter from file name just to test functionality of popup/move input
+    marker = "advGame_ASL_Input/"
+    letter = file[file.find(marker) + len(marker)]
+    return letter
 
 def detectPress(move):
     #detects a button press and returns its letter through moveVar
@@ -55,6 +92,11 @@ def detectPress(move):
 
 def flashGrid(move, color="blue"): #flashes the given frid position the color
     index = ord(move.upper()) - 65
+
+    #Exits function if move Z is called (through exiting the game)
+    if (index == 25):
+        return
+    
     buttons[index].config(bg=color, fg="white")
     root.update_idletasks()
     root.after(400, lambda: updateBoard(game.state))
@@ -98,6 +140,10 @@ class Player:
         if self.type == "human":
             moveVar.set("")
             root.wait_variable(moveVar)
+
+            if gameCancelled:
+                return None
+
             return moveVar.get()
     
         #delay befro displaying the agents move
@@ -140,10 +186,22 @@ class Game:
         currPlayer = self.playerA
         gameOver = False
         winner = None
-        
+        winnerScore = None
+
         while not gameOver:
+            
             #gets the move the agent wants to make
             move = currPlayer.getMove(self.state)
+
+            # Forfeits the game if escape key pressed and current player is a human
+            if gameCancelled:
+                if currPlayer == self.playerA and self.playerA.type == "human":
+                    winner = self.playerB.name
+                    winnerScore = self.playerB.score
+                elif currPlayer == self.playerB and self.playerB.type == "human":
+                    winner = self.playerA.name
+                    winnerScore = self.playerA.score
+                break
 
             try: #trys to make a move, if invalid will raise exception
                 gameOver = self.makeMove(currPlayer, move)
@@ -171,6 +229,7 @@ class Game:
                 currPlayer = self.playerB
             else:
                 currPlayer = self.playerA
+            updateTurn(currPlayer)
 
         #determines the winner
         if winner == None:
@@ -195,7 +254,6 @@ class Game:
             button.config(state="disabled")
         updateScores(self)
         root.after(2000, root.destroy)
-    
         return winner, winnerScore
 
 # =============================================================================
@@ -230,9 +288,9 @@ def playSetup(root):
         agentA = None #Human
         agentB = None        
         if players[1]["type"].get() == "Agent":
-            agentA = Agent(["minimax", "alphabeta"])
+            agentA = Agent(["minimax", "alphabeta", "montecarlo"])
         if players[2]["type"].get() == "Agent":
-            agentB = Agent(["minimax", "alphabeta"])
+            agentB = Agent(["minimax", "alphabeta", "montecarlo"])
         
         modeA = players[1]["algorithm"].get()
         modeB = players[2]["algorithm"].get()
@@ -263,7 +321,7 @@ def playSetup(root):
         playerType.pack(pady=5)
         
         #algo dropdown
-        algorithm = ttk.Combobox(root, values=["alphabeta", "minimax"], state="readonly")
+        algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
         algorithm.set("alphabeta")
         algorithm.pack(pady=5)
         
@@ -296,7 +354,6 @@ def play(state, agentA, agentB):
     root = tk.Tk()
     root.title("Hinger")
     root.geometry("600x700")
-
     #gui settings
     tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=10) #!!!standardise settings
 
@@ -328,16 +385,39 @@ def play(state, agentA, agentB):
 
     return result
 
+def destroyWindow(event=None, closeWindow=False):
+    global setupCancelled, gameCancelled
+
+    setupCancelled = True
+    gameCancelled = True
+
+    if closeWindow:
+        root.destroy()
+        os._exit(0)
+
+    if moveVar is not None:
+        moveVar.set("Z")
+    else:
+        root.quit()
+    
+
 def setupAndPlay():
-    global root, playerALabel, playerBLabel, resultLabel, turnLabel, game
+    global root, playerALabel, playerBLabel, resultLabel, turnLabel, game, setupCancelled
     #main
     if __name__ == "__main__":
+
+        setupCancelled = False
     
         root = tk.Tk()
         root.title("Hinger")
         root.geometry("600x700")
-    
+        root.bind("<Escape>", destroyWindow)
+        # Ends whole process if x button pressed
+        root.protocol("WM_DELETE_WINDOW", lambda: destroyWindow(closeWindow=True))
         setupData = playSetup(root)
+
+        if setupCancelled:
+            return
     
         if setupData is not None:
             state, nameA, nameB, agentA, agentB, modeA, modeB = setupData
@@ -374,12 +454,16 @@ def setupAndPlay():
     
             #start game
             game.match()
-    
+
             #keeps window open 
             root.mainloop()
     
         else:
             root.destroy()
+
+
+
+
 
 # =============================================================================
 
@@ -399,8 +483,8 @@ def test1():
                    0,0,1,0,1,
                    0,0,0,1,0,
                    0,0,0,0,1])
-    agentA = Agent(["minimax", "alphabeta"])
-    agentB = Agent(["minimax", "alphabeta"])
+    agentA = Agent(["minimax", "alphabeta", "montecarlo"])
+    agentB = Agent(["minimax", "alphabeta", "montecarlo"])
     print(f"\n\n\nThis is the result of test1: \n{play(state, agentA, agentB)}\n\n\n")
     
 def test2():
@@ -417,5 +501,5 @@ def test2():
 
 if __name__ == "__main__":
     setupAndPlay()
-    # test1()
-    # test2()
+    #test1()
+    #test2()
