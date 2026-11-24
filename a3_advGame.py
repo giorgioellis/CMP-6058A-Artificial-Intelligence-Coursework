@@ -15,6 +15,17 @@ from tkinter import ttk
 from a1_state import State
 from a2_agent import Agent
 
+"""
+TODO:
+- check subdir "models" contains a pickle file and unserialise it
+- recheck for the loaded/unserialised file each go of the gameplay loop
+- store recorded unseen set of demo alphabet imgs
+- 
+- get_move() modified to process a stored test image
+- leave space for a function to process a live camera stream
+
+"""
+
 #GUI variables
 root = None
 buttons = []
