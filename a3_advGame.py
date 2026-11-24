@@ -18,6 +18,7 @@ from tkinter.filedialog import askopenfilename
 from tkinter import messagebox
 import os
 import random
+import winsound
 
 from a1_state import State
 from a2_agent import Agent
@@ -106,6 +107,11 @@ def flashGrid(move, color="blue"): #flashes the given frid position the color
     root.update_idletasks()
     root.after(400, lambda: updateBoard(game.state))
 
+def playSound(sound):
+    if sound == "move":
+        winsound.PlaySound("Sound_Effects/Move.wav", winsound.SND_FILENAME | winsound.SND_ASYNC)
+    if sound == "victory":
+        winsound.PlaySound("Sound_Effects/Victory.wav", winsound.SND_FILENAME | winsound.SND_ASYNC)
 
 def updateBoard(state):
     for i in range(25):
@@ -182,6 +188,7 @@ class Player:
             resetTimer()
             root.wait_variable(moveVar)
             stopTimer()
+
             if gameCancelled:
                 return None
 
@@ -206,6 +213,7 @@ class Game:
         
     #Logic behind calling state.move
     def makeMove(self, currPlayer, move):
+        playSound("move")
         moveInt = ord(move) - 65 #captial letter as input; converted A=65
         cost = len(self.state.checkActiveNeighbours(moveInt))
         regionsBefore = self.state.numRegions()
@@ -292,7 +300,9 @@ class Game:
     
         #display the winner
         if winner == None: resultLabel.config(text="It's a draw!")
-        else: resultLabel.config(text=f"The winner is {winner}!")
+        else: 
+            resultLabel.config(text=f"The winner is {winner}!")
+            playSound("victory")
         turnLabel.config(text="GAME OVER")
     
         #disable board after game over
