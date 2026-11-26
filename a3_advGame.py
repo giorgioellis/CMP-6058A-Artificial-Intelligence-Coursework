@@ -21,6 +21,8 @@ import random
 import winsound
 import json
 import datetime
+from copy import copy
+import time
 
 from a1_state import State
 from a2_agent import Agent
@@ -47,6 +49,7 @@ turnLabel = None
 game = None
 setupCancelled = False
 gameCancelled = False
+isReplay = False
 moveTimer = None
 outOfTime = False
 timerID = None
@@ -80,7 +83,11 @@ def stateGUI(state):
     
 def handleASLInput():
     filePath = askopenfilename()
-    print(filePath)
+    if not filePath:
+        return
+    if not filePath.endswith(".jpg") or not filePath.endswith(".png"):
+        messagebox.showerror(title="Wrong File Format", message="Error: The file you uploaded is not a png or jpg.")
+    
     letter = processASLInput(filePath)
     confirmInput = messagebox.askquestion(title="Confirm Input", message="MediaPipe has detected your ASL input as: " + letter + " Do you wish to submit " + letter + " as your move?")
     if confirmInput == "yes":
@@ -92,7 +99,7 @@ def processASLInput(file):
     marker = "advGame_ASL_Input/"
     letter = file[file.find(marker) + len(marker)]
     return letter
-
+        
 def detectPress(move):
     #detects a button press and returns its letter through moveVar
     moveVar.set(chr(move + 65))
@@ -204,6 +211,46 @@ def saveReplay(playerA, playerB, winner, moveHistory, map):
     with open(filePath, "w") as f:
         json.dump(replayData, f, indent=4)
 
+def handleReplayInput(retrieveSetup):
+    global isReplay
+    filePath = askopenfilename()
+    if not filePath:
+        return
+    if not filePath.endswith(".json"):
+        messagebox.showerror(title="Wrong File Format", message="Error: The file you uploaded is not in JSON format.")
+        return
+    with open(filePath, "r") as f:
+        data = json.load(f)
+    if not validateReplay(data):
+        messagebox.showerror(title="Wrong JSON Format", message="Error: The file you uploaded is not in the correct JSON format for a Hinger replay.")
+        return
+    nameA = data["PlayerA"]["Name"]
+    nameB = data["PlayerB"]["Name"]
+    date = data["Date"]
+    confirmInput = messagebox.askquestion(title="Confirm Input", message="Replay detected for: " + nameA + " vs " + nameB + " on: " + date + ". Do you wish to watch this replay?")
+    if confirmInput == "yes":
+        isReplay = True
+        retrieveSetup(data)
+
+def validateReplay(data):
+    requiredKeys = ["Date", "PlayerA", "PlayerB", "Map", "Winner", "Moves"]
+    if not all(key in data for key in requiredKeys):
+        return False
+    playerKeys = ["Name", "Type", "Algorithm"]
+    for player in ["PlayerA", "PlayerB"]:
+        if not isinstance(data[player], dict):
+            return False
+        if not all(key in data[player] for key in playerKeys):
+            return False
+    if not isinstance(data["Date"], str):
+        return False
+    if not isinstance(data["Winner"], str):
+        return False
+    if not isinstance(data["Moves"], list):
+        return False
+
+    return True
+
 # =============================================================================
 
 class Player:
@@ -245,13 +292,14 @@ class Player:
 # =============================================================================
 
 class Game:
-    def __init__(self, state, nameA, nameB, agentA, agentB, modeA="alphabeta", modeB="alphabeta"):
+    def __init__(self, state, nameA, nameB, agentA, agentB, modeA="alphabeta", modeB="alphabeta", replayMoves=None, replayWinner=None):
         self.state = state
         self.playerA = Player(nameA, agentA, modeA)
         self.playerB = Player(nameB, agentB, modeB)
         self.moveHistory = []
-        self.map = state.grid
-    
+        self.map = copy(state.grid)
+        self.replayMoves = replayMoves
+        self.replayWinner = replayWinner
     
     #Logic behind calling state.move
     def makeMove(self, currPlayer, move):
@@ -276,7 +324,6 @@ class Game:
             return True
         return False
 
-
     def match(self):
         global outOfTime
         currPlayer = self.playerA
@@ -293,8 +340,9 @@ class Game:
                 winnerScore = self.playerA.score
             return winner, winnerScore
 
+                
+
         while not gameOver:
-            
             #gets the move the agent wants to make
             move = currPlayer.getMove(self.state)
 
@@ -359,6 +407,40 @@ class Game:
         saveReplay(self.playerA, self.playerB, winner, self.moveHistory, self.map)
         return winner, winnerScore
 
+    def playReplay(self):
+        for moveData in self.replayMoves:
+            move = moveData["Move"]
+
+            if moveData["Player"] == self.playerA.name:
+                currPlayer = self.playerA
+            else:
+                currPlayer = self.playerB
+            updateTurn(currPlayer)
+
+            delay = tk.BooleanVar(root)
+            root.after(1000, delay.set, True)
+            root.wait_variable(delay)
+
+            self.state.move(move)
+            currPlayer.score = moveData["Score"]
+
+            moveUi.set(moveData["TurnNumber"] + 1)
+            playSound("move")
+            updateBoard(self.state)
+            updateScores(self)
+            flashGrid(move)
+
+        winner = self.replayWinner
+        playSound("victory")
+        if winner is None:
+            resultLabel.config(text="It's a draw!")
+        else:
+            resultLabel.config(text=f"The winner is {winner}!")
+        turnLabel.config(text="REPLAY FINISHED")
+        for button in buttons:
+            button.config(state="disabled")
+        root.after(2000, root.destroy)
+
 # =============================================================================
 
 #board generation
@@ -395,7 +477,8 @@ def playSetup(root):
     
     tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=15)
     
-    def retrieveSetup():
+    def retrieveSetup(replayData=None):
+        global isReplay
         nonlocal setupData #trap card - uses the shared variable to bypass tinkter
         
         agentA = None #Human
@@ -413,8 +496,12 @@ def playSetup(root):
         
         generationMethod = generation.get()
         state = initState(generationMethod)
-        
-        setupData = state, nameA, nameB, agentA, agentB, modeA, modeB
+
+        if not isReplay:
+            setupData = state, nameA, nameB, agentA, agentB, modeA, modeB, None, None
+        else:
+            state = State(replayData["Map"])
+            setupData = state, replayData["PlayerA"]["Name"], replayData["PlayerB"]["Name"], None, None, replayData["PlayerA"]["Algorithm"], replayData["PlayerB"]["Algorithm"], replayData["Moves"], replayData["Winner"]
         root.quit()
 
     for eachPlayer in range(2):
@@ -449,6 +536,8 @@ def playSetup(root):
     generation.pack(pady=5)
     
     tk.Button(root, text="Start Game", command=retrieveSetup).pack(pady=20)
+
+    tk.Button(root, text="Upload Replay", command=lambda: handleReplayInput(retrieveSetup)).pack(pady=10)
         
     root.mainloop()
     return setupData
@@ -535,7 +624,7 @@ def setupAndPlay():
             return
     
         if setupData is not None:
-            state, nameA, nameB, agentA, agentB, modeA, modeB = setupData
+            state, nameA, nameB, agentA, agentB, modeA, modeB, moves, winner = setupData
     
             #remove setup screen
             for widget in root.winfo_children():
@@ -567,7 +656,7 @@ def setupAndPlay():
             resultLabel.pack(pady=10)
     
             #create game
-            game = Game(state, nameA, nameB, agentA, agentB, modeA, modeB)
+            game = Game(state, nameA, nameB, agentA, agentB, modeA, modeB, moves, winner)
     
             #create board once
             stateGUI(state)
@@ -575,8 +664,10 @@ def setupAndPlay():
             updateScores(game)
             updateTurn(game.playerA)
     
-            #start game
-            game.match()
+            if moves is not None:
+                game.playReplay()
+            else:
+                game.match()
 
             #keeps window open 
             root.mainloop()
