@@ -425,11 +425,13 @@ class Game:
             currPlayer.score = moveData["Score"]
 
             moveUi.set(moveData["TurnNumber"] + 1)
+            playSound("move")
             updateBoard(self.state)
             updateScores(self)
             flashGrid(move)
 
         winner = self.replayWinner
+        playSound("victory")
         if winner is None:
             resultLabel.config(text="It's a draw!")
         else:
