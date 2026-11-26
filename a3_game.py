@@ -60,7 +60,7 @@ def detectPress(move):
     moveVar.set(chr(move + 65))
 
 
-def flashGrid(move, color="blue"): #flashes the given frid position the color
+def flashGrid(move, color="blue", time=400): #flashes the given frid position the color
     index = ord(move.upper()) - 65
 
     #Exits function if move Z is called (through exiting the game)
@@ -69,7 +69,7 @@ def flashGrid(move, color="blue"): #flashes the given frid position the color
     
     buttons[index].config(bg=color, fg="white")
     root.update_idletasks()
-    root.after(400, lambda: updateBoard(game.state))
+    root.after(time, lambda: updateBoard(game.state))
 
 
 def updateBoard(state):
@@ -182,7 +182,7 @@ class Game:
             
             except Exception: #if an invalid move is made
                 print("Invalid move; the current player losses\n")
-                flashGrid(move, "red") #flash the illegal move
+                flashGrid(move, "red", 1000) #flash the illegal move
                 if currPlayer == self.playerA: #sets non current player to winner
                     winner = self.playerB.name
                 else:
