@@ -129,7 +129,7 @@ class Agent:
     
                 return diffs.index(1) if 1 in diffs else None
 
-    def alphabeta(self, state, maxScore, minScore, maximisingPlayer, alpha, beta):
+    def alphabeta(self, state, maxScore, minScore, maximisingPlayer, alpha, beta, depthLimit):
         """
         Implements the alphabeta algorithm to optimise minimax,
         by pruning redundant subtree branches to leave only the ones with the highest
@@ -137,7 +137,7 @@ class Agent:
         """
 
         #BASE CASE at terminal node
-        if state.checkGameOver():
+        if state.checkGameOver() or depthLimit == 0:
             return self.evaluate(maxScore, minScore)
 
         # Maximising Player (AI)
@@ -152,7 +152,7 @@ class Agent:
                 newMaxScore = maxScore + bonus - len(state.checkActiveNeighbours(moveIndex)) # Subtract count of adjacent cells to current move made
 
                 # Update MAX's score based on the move made
-                score = self.alphabeta(move, newMaxScore, minScore, False, alpha, beta)
+                score = self.alphabeta(move, newMaxScore, minScore, False, alpha, beta, depthLimit-1)
                 if score >= beta:
                     print("alpha: " + str(score) + " >= beta: " + str(beta) + ", so branch is pruned") #TEMP
                     return score
@@ -170,20 +170,34 @@ class Agent:
                 newMinScore = minScore + bonus - len(state.checkActiveNeighbours(moveIndex)) # Subtract count of adjacent cells to current move made
 
                 # Update MIN's score based on the move made
-                score = self.alphabeta(move, maxScore, newMinScore, True, alpha, beta)
+                score = self.alphabeta(move, maxScore, newMinScore, True, alpha, beta, depthLimit-1)
                 if score <= alpha:
                     print("alpha: " + str(alpha) + " >= beta: " + str(score) + ", so branch is pruned") #TEMP
                     return score
                 beta = min(score, beta)
             return beta
     
-    def getMoveAlphabeta(self, state, maxScore=0, minScore=0, maximisingPlayer=True, alpha=float('-inf'), beta=float('inf')):
+    def getMoveAlphabeta(self, state, maxScore=0, minScore=0, maximisingPlayer=True, alpha=float('-inf'), beta=float('inf'), depthLimit=5):
+        """
+        Returns the best move for the current player using the alphabeta algorithm.
+        Pruning unoptimal branches massively speeds up exploring the game tree compared to minimax.
+        On average, across games with the board starting in varying states of fullness,
+        a default depth limit of 5 balanced the time taken per Agent's turn with accuracy in
+        finding the best move from each current board state.
+        The limit dynamically changes depending on how large the game tree is from this point
+        in the game.
         """
 
-        Returns the best move for the current player using the minimax algorithm.
-        Defaults of maxScore and minScore are set to 0, as it only matters what the difference between the two scores is, 
-        and not their actual values. Scores prior to finding next best move not important, as the best move is targeting the hinger cell.
-        """
+        activeCells = 0
+        moves = state.successors()
+        for move in moves:
+            activeCells += 1
+
+        if (activeCells > 20 and activeCells <= 25): depthLimit = 3 #25-21
+        elif (activeCells > 15 and activeCells <= 20): depthLimit = 4 #20-16
+        elif (activeCells > 5 and activeCells <= 10): depthLimit = 6 #10-6
+        elif (activeCells > 0 and activeCells <= 5): depthLimit = 7 #5-1
+
         bestMove = None
 
         if maximisingPlayer:
@@ -202,13 +216,13 @@ class Agent:
 
                 if maximisingPlayer:
                     newMaxScore = maxScore + bonus - len(state.checkActiveNeighbours(index))
-                    score = self.alphabeta(newState, newMaxScore, minScore, False, alpha, beta)
+                    score = self.alphabeta(newState, newMaxScore, minScore, False, alpha, beta, depthLimit-1)
                     if score > bestScore: #score = alpha's up to date value
                         bestScore = score
                         bestMove = moveLetter
                 else:
                     newMinScore = minScore + bonus - len(state.checkActiveNeighbours(index))
-                    score = self.alphabeta(newState, maxScore, newMinScore, True, alpha, beta)
+                    score = self.alphabeta(newState, maxScore, newMinScore, True, alpha, beta, depthLimit-1)
                     if score < bestScore: #score = beta's up to date value
                         bestScore = score
                         bestMove = moveLetter
@@ -529,31 +543,36 @@ class Agent:
                            0,0,0,1,0,
                            0,1,0,0,0])
 
-        # THESE TESTS DO NOT SEEM TO WORK, WILL NEED TO BE FIXED, COMMENTED OUT FOR NOW
+        # Alphabeta should return an evaluation score of 98 (advantage for MAX) for a test state with equal starting scores, starting with MAX
+        result = agent.alphabeta(testStateFourMovesHinger, 20, 20, True, float('-inf'), float('inf'), 3)
+        if result == 98: #4 moves left, equal scores, MAX starts
+            print("Test passed: Alphabeta correctly returned 98 for a state with equal starting scores and four possible moves left, starting with MAX.")
+        else:
+            print("SHOULD PRINT BEST SCORE FOR MAX: " + str(result))
+            raise Exception("Test failed: Alphabeta did not return 98 for a state with equal starting scores and four possible moves left, starting with MAX.")
 
-        # result = agent.alphabeta(testStateFourMovesHinger, 20, 20, True, float('-inf'), float('inf'))
-        # if result == 0: #4 moves left, equal scores, MAX starts
-        #     print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
-        # else:
-        #     print("SHOULD PRINT BEST SCORE FOR MAX: " + str(result))
-        #     raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
+        # Alphabeta should return an evaluation score of -98 (advantage for MIN) for a test state with equal starting scores, starting with MIN
+        result = agent.alphabeta(testStateFourMovesHinger, 20, 20, False, float('-inf'), float('inf'), 3)
+        if result == -98: #4 moves left, equal scores, MIN starts
+            print("Test passed: Alphabeta correctly returned -98 for a state with equal starting scores and four possible moves left, starting with MIN.")
+        else:
+            print("SHOULD PRINT BEST SCORE FOR MIN: " + str(result))
+            raise Exception("Test failed: Alphabeta did not return -98 for a state with equal starting scores and four possible moves left, starting with MIN.")
 
-        #COMMENT TO DO - MIN starting
-        # result = agent.alphabeta(testStateFourMovesHinger, 20, 20, False, float('-inf'), float('inf'))
-        # if agent.alphabeta(testStateFourMovesHinger, 20, 20, False, float('-inf'), float('inf')) == 0: #4 moves left, equal scores, MIN starts
-        #     print("Test passed: Minimax correctly returned 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
-        # else:
-        #     print("SHOULD PRINT BEST SCORE FOR MIN: " + str(result))
-        #     raise Exception("Test failed: Minimax did not return 0 for a state with equal starting scores and one possible move left (last active cell), starting with MAX.")
+        # next_move should return letter "M" for a test state with equal starting scores, starting with MAX
+        if agent.next_move(testStateFourMovesHinger, "alphabeta", 20, 20) == 'M':
+            print("Test passed: getMove correctly returned 'M' for a state with equal starting scores, targeting the hinger (position M), starting with MAX.")
+        else:
+            raise Exception("Test failed: getMove did not return 'M' for a state with equal starting scores, targeting the hinger (position M), starting with MAX.")
 
-        #COMMENT TO DO - next_move should return letter "" for a simple hinger game test state where MAX and MIN have equal starting scores, starting with MAX
-        # if agent.next_move(testStateHinger, "alphabeta") == '':
-        #     print("Test passed: getMove correctly returned '' for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
-        # else:
-        #     raise Exception("Test failed: getMove did not return '' for a state with equal starting scores, targeting the hinger (position G), starting with MAX.")
+        # next_move should return letter "M" for a test state with equal starting scores, starting with MIN
+        if agent.next_move(testStateFourMovesHinger, "alphabeta", 20, 20, 0) == 'M':
+            print("Test passed: getMove correctly returned 'M' for a state with equal starting scores, starting with MIN.")
+        else:
+            raise Exception("Test failed: getMove did not return 'M' for a state with equal starting scores, starting with MIN.")
 
-        # MCTS tests
 
+        #--- MCTS TESTS ---
         """
         Testing the individual functionality of monteCarloExpand to ensure child nodes are correctly genereated and assigned to root/parent
         """

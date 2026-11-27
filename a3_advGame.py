@@ -457,6 +457,14 @@ def initState(method="Map A"):
                        1,0,1,1,1,
                        0,1,0,1,0,
                        1,1,0,1,1])
+
+    if method =="Full Map":
+        state = State([1,1,1,1,1,
+                       1,1,1,1,1,
+                       1,1,1,1,1,
+                       1,1,1,1,1,
+                       1,1,1,1,1])
+        
     if method =="Noise":
         noiseMap = []
         cells = 25
@@ -519,19 +527,26 @@ def playSetup(root):
         playerType = ttk.Combobox(root, values=["Human", "Agent"], state="readonly")
         playerType.set("Human")
         playerType.pack(pady=5)
-        
+
         #algo dropdown
-        algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
-        algorithm.set("alphabeta")
-        algorithm.pack(pady=5)
-        
-        #stores widget data to be got later
-        players[playerNum] = { "type": playerType, "name": playerName, "algorithm": algorithm}
+        # algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
+        # algorithm.set("alphabeta")
+        # algorithm.pack(pady=5)
+
+        if playerType != "Human":
+            algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
+            algorithm.set("alphabeta")
+            algorithm.pack(pady=5)
+            #stores widget data to be got later
+            players[playerNum] = { "type": playerType, "name": playerName, "algorithm": algorithm}   
+        else:
+            #stores widget data to be got later
+            players[playerNum] = { "type": playerType, "name": playerName, "algorithm": None} 
         
     tk.Label(root, text="Board Generation", font=("Arial", 12, "bold")).pack(pady=(10, 5))
     
     #map dropdown
-    generation = ttk.Combobox(root, values=["Map A", "Map B", "Noise"], state="readonly")
+    generation = ttk.Combobox(root, values=["Map A", "Map B", "Full Map", "Noise"], state="readonly")
     generation.set("Map A")
     generation.pack(pady=5)
     
