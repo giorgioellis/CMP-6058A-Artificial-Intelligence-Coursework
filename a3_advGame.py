@@ -85,7 +85,7 @@ def handleASLInput():
     filePath = askopenfilename()
     if not filePath:
         return
-    if not (filePath.endswith(".jpg") or filePath.endswith(".png")):
+    if not (filePath.lower().endswith(".jpg") or filePath.lower().endswith(".png")):
         messagebox.showerror(title="Wrong File Format", message="Error: The file you uploaded is not a png or jpg.")
     
     letter = processASLInput(filePath)
