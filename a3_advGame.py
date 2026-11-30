@@ -11,19 +11,30 @@ Includes the advanced game class for Task 2 Q9
 """
 
 # =============================================================================
-
+#general and GUI-related imports
 import tkinter as tk
 from tkinter import ttk
 from tkinter.filedialog import askopenfilename
 from tkinter import messagebox
 import os
+import shutil
 import random
 import winsound
 import json
 import datetime
 from copy import copy
 import time
-
+#model-related imports
+from sklearn.model_selection import train_test_split, StratifiedKFold
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+import pandas as pd
+from knn import getKNN
+from handCleaningPreprocessingFeatureEngineering.main import featureColumns
+import numpy as np
+import matplotlib.pyplot as plt
+import pickle
+#project file-related imports
 from a1_state import State
 from a2_agent import Agent
 
@@ -56,6 +67,22 @@ timerID = None
 countdown = "30"
 moveUi = None
 moveCount = "0"
+
+#AI classifier model loaded in
+model = None
+filepath = "models/"
+#KNNMODEL FILE IS EMPTY. REPLACE RANDOM FOREST WITH IT ONCE SORTED
+try:
+    with open(filepath + "randomForestModel.pkl", "rb") as f:
+        model = pickle.load(f)
+except FileNotFoundError:
+    raise Exception("Failed to locate pickle file.")
+except EOFError:
+    raise Exception("No readable input from file provided.")
+except:
+    raise Exception("Couldn't load in classifier model.")
+print(model) #temp
+
 # =============================================================================
 
 #GUI functions
@@ -65,8 +92,8 @@ def stateGUI(state):
     moveVar = tk.StringVar(root)
     buttons = []
 
-    
-        
+
+
     boardFrame = tk.Frame(root)
     boardFrame.pack(pady=20)
     fileButton = tk.Button(root, text="Input Move Via ASL", width=15, height=2, font=("Arial", 12, "bold"), relief="flat", bd=0, bg="light grey", activebackground="blue", command=handleASLInput)
@@ -80,20 +107,49 @@ def stateGUI(state):
         buttons.append(button)
 
     updateBoard(state)
-    
+
 def handleASLInput():
+    #check for destination dir, make if not there
+    uploadPath = ("ASL_Uploads")
+    if not os.path.isdir(uploadPath):
+        os.mkdir(uploadPath)
+    #get source file path from user
     filePath = askopenfilename()
     if not filePath:
         return
     if not (filePath.lower().endswith(".jpg") or filePath.lower().endswith(".png")):
         messagebox.showerror(title="Wrong File Format", message="Error: The file you uploaded is not a png or jpg.")
-    
-    letter = processASLInput(filePath)
+    #source file copied into ASL_Uploads folder
+    try:
+        shutil.copy(filePath, "/" + uploadPath)
+        print("File upload successful.")
+    except shutil.SameFileError:
+        print("Source and destination are same file.")
+    except PermissionError:
+        print("Permission denied.")
+    except:
+        print("Exception occurred.")
+
+    fileName = os.path.basename(filePath)
+    fileToProcess = uploadPath + "/" + fileName
+    letter = processASLInput(uploadPath) #PROCESS
     confirmInput = messagebox.askquestion(title="Confirm Input", message="MediaPipe has detected your ASL input as: " + letter + " Do you wish to submit " + letter + " as your move?")
     if confirmInput == "yes":
         moveVar.set(letter)
 
-def processASLInput(file):
+def processASLInput(dirPath):
+    try:
+        with open("handLandmarker.py") as f:
+            exec(f.read())
+    except:
+        print("Failed to execute landmarker script.")
+    
+    for img in os.listdir(dirPath):
+        if "annotated_" in img:
+            #MODEL ANALYSE
+            return letter
+        
+    
     # PROCESS FILE INPUT HERE USING MEDIAPIPE
     # The current solution is temporary and only grabs the name of the letter from file name just to test functionality of popup/move input
     marker = "advGame_ASL_Input/"
