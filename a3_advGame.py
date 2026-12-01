@@ -11,17 +11,18 @@ Includes the advanced game class for Task 2 Q9
 """
 
 # %% Setup ====================================================================
-
+#general and GUI-related imports
 import tkinter as tk
 from tkinter import ttk
 from tkinter.filedialog import askopenfilename
 from tkinter import messagebox 
 import os
+import shutil
 import random
 import winsound
 import json
 import datetime
-from copy import copy  #!!! could make redundant
+from copy import copy
 import time  #!!! can likely make redundant though using tkinter
 
 from a1_state import State
@@ -57,6 +58,21 @@ countdown = "30"  # option to change this in setup
 moveUi = None
 moveCount = "0"
 replayLogFrame = None  #!!! this is scuffed
+
+#AI classifier model loaded in
+model = None
+filepath = "models/"
+#KNNMODEL FILE IS EMPTY. REPLACE RANDOM FOREST WITH IT ONCE SORTED
+try:
+    with open(filepath + "randomForestModel.pkl", "rb") as f:
+        model = pickle.load(f)
+except FileNotFoundError:
+    raise Exception("Failed to locate pickle file.")
+except EOFError:
+    raise Exception("No readable input from file provided.")
+except:
+    raise Exception("Couldn't load in classifier model.")
+print(model) #temp
 
 # %% GUI SETUP ================================================================
 
@@ -152,23 +168,46 @@ def stateGUI(state):
 # %% ASL Input Handling =======================================================
 
 def handleASLInput():
-    #path validation !!! still seems to attempt to recognise no matter what
+    #check for destination dir, make if not there
+    uploadPath = ("ASL_Uploads")
+    if not os.path.isdir(uploadPath):
+        os.mkdir(uploadPath)
+    #get source file path from user
     filePath = askopenfilename()
     if not filePath:
         return
     if not (filePath.lower().endswith(".jpg") or filePath.lower().endswith(".png")):
-        messagebox.showerror(title="Wrong File Format",
-            message="Error: The file you uploaded is not a png or jpg.")
+        messagebox.showerror(title="Wrong File Format", message="Error: The file you uploaded is not a png or jpg.")
+    #source file copied into ASL_Uploads folder
+    try:
+        shutil.copy(filePath, "/" + uploadPath)
+        print("File upload successful.")
+    except shutil.SameFileError:
+        print("Source and destination are same file.")
+    except PermissionError:
+        print("Permission denied.")
+    except:
+        print("Exception occurred.")
 
-    #conformation popup
-    letter = processASLInput(filePath)
-    confirmInput = messagebox.askquestion(title="Confirm Input",
-        message="MediaPipe has detected your ASL input as: " + letter
-        + " Do you wish to submit " + letter + " as your move?")
+    fileName = os.path.basename(filePath)
+    fileToProcess = uploadPath + "/" + fileName
+    letter = processASLInput(uploadPath) #PROCESS
+    confirmInput = messagebox.askquestion(title="Confirm Input", message="MediaPipe has detected your ASL input as: " + letter + " Do you wish to submit " + letter + " as your move?")
     if confirmInput == "yes":
         moveVar.set(letter)
 
-
+def processASLInput(dirPath):
+    try:
+        with open("handLandmarker.py") as f:
+            exec(f.read())
+    except:
+        print("Failed to execute landmarker script.")
+    
+    for img in os.listdir(dirPath):
+        if "annotated_" in img:
+            #MODEL ANALYSE
+            return letter
+        
 def processASLInput(file):
     # PROCESS FILE INPUT HERE USING MEDIAPIPE
     # The current solution is temporary and only grabs the name of the letter from file name just to test functionality of popup/move input
