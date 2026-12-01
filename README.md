@@ -14,17 +14,22 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1
 ```
 
-4. Install the necessary packages:
+4. FOR WINDOWS USERS ONLY
+```
+This is not a requirement but to get the full experience with sound effects you will need to uncomment any code underneath comments marked as "#### LEAVE COMMENTED IF NOT ON WINDOWS", if you are a non Windows user disregard this and leave the commented sections of code untouched.
+```
+
+5. Install the necessary packages:
 ```
 pip install -r requirements.txt
 ```
 
-5. To run the base Hinger game (without ASL input), run this command:
+6. To run the base Hinger game (without ASL input), run this command:
 ```
 python a3_game.py
 ```
 
-5. To run the advanced Hinger game (with ASL input), run this command:
+7. To run the advanced Hinger game (with ASL input), run this command:
 ```
 python a3_advGame.py
 ```

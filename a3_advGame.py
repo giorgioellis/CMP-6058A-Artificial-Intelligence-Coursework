@@ -9,7 +9,11 @@ Includes the advanced game class for Task 2 Q9
 @date:   24/11/2026
 
 @contributions:
-- 100432669: Created the full functionality of the a3_advGame.py script, including implementing the advanced game class, GUI, and player interactions.
+- 100432669: Created the functionality of the a3_advGame.py script based on the inital work done by 100476304, this includes
+             Extra Features: Turn timer, Turn tracker, Noise map feature for randomly generated maps, Logging games into JSON file, Uploading JSON files of HINGER games and base replay system, sound effects using winsound
+             Implemented the foundations for ASL hand image input including adding the button to upload hand images from file explorer, error and confirmation popups and handling/processing the move after successful hand input.
+- 100476304: Extended the replay system to include clock recording, display move log inside replay screen and step through feature to go turn by turn through a replay.
+- 100477992: Updated ASL hand input initially created by 100432669 to load the best hand detection model to predict a letter input to the game.
 
 """
 
@@ -67,10 +71,10 @@ replayLogFrame = None  #!!! this is scuffed
 
 #AI classifier model loaded in
 model = None
-filepath = r"C:\University Work\AI 1\Hinger CW\CMP-6058A-Artificial-Intelligence-Coursework\models\randomForestModel.pkl"
+filepath = "models/"
 #KNNMODEL FILE IS EMPTY. REPLACE RANDOM FOREST WITH IT ONCE SORTED
 try:
-    with open(filepath, "rb") as f:
+    with open(filepath + "randomForestModel.pkl", "rb") as f:
         model = pickle.load(f)
 except FileNotFoundError:
     raise Exception("Failed to locate pickle file.")

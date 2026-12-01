@@ -11,8 +11,8 @@ Includes an Agent class for Task 1 Q2
 
 @contributions:
 - 100434892: Created the initial a2_agent.py script, implementing the minimax algorithm through the minimax and getMoveMinimax functions, as well as getDifference and relevant testing cases.
-- 100432669: Implemented the Monte Carlo algorithm and all the functions inside of the MonteCarloNode class.
-- 100477992: Implemented the alphabeta algorithm through the alphabeta and getMoveAlphabeta functions, as well as relevant testing cases, as well as Monte Carlo test cases.
+- 100432669: Implemented the Monte Carlo algorithm and all the functions inside of the MonteCarloNode class as well as Monte Carlo test cases.
+- 100477992: Implemented the alphabeta algorithm through the alphabeta and getMoveAlphabeta functions, as well as relevant testing cases.
 
 """
 
