@@ -1,0 +1,1 @@
+AI has been used under permitted uses only (knowledge reinforcement), where in the case of this project, it was used to help break down difficult to understand topics such as how the minimax algorithm functions for example, and how the classifiers functioned. It was also used to help understand the use of mediapipe.

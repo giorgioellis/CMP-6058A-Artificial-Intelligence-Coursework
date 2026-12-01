@@ -22,6 +22,7 @@ import random
 import winsound
 import json
 import datetime
+import pickle
 from copy import copy
 import time  #!!! can likely make redundant though using tkinter
 
