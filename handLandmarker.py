@@ -20,6 +20,13 @@ import os
 
 # --- FUNCTIONS ---
 def landmarkFormattedFiles():
+    """
+    The original function to landmark all images in the dataset directory, expecting a set subfolder 
+    structure ranging from A-Z, with each folder containing images of the corresponding letter.
+    Processes each image, detecting hand landmarks using the MediaPipe model .task file, and saves annotated 
+    images in a new directory alongside the original dataset, and compiles the landmark coordinates into a CSV file 
+    for later use.
+    """
     with HandLandmarker.create_from_options(options) as landmarker:
         for subfolder in subfolders:
             imagePath = f"{datasetDir}/{subfolder}"
@@ -65,8 +72,8 @@ def landmarkFormattedFiles():
                             draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill="red")
                             draw.text((x + 5, y - 10), str(i), fill="red")
 
-                        os.makedirs(f"{datasetDir} Landmarked/{subfolder}", exist_ok=True)
-                        annotatedImage.save(f"{datasetDir} Landmarked/{subfolder}/annotated_{imageName}")
+                        os.makedirs(f"{datasetDir.rstrip('/')} Landmarked/{subfolder}", exist_ok=True)
+                        annotatedImage.save(f"{datasetDir.rstrip('/')} Landmarked/{subfolder}/annotated_{imageName}")
                     else:
                         # If no hand detected in the image
                         noHandCount += 1
@@ -77,9 +84,17 @@ def landmarkFormattedFiles():
                 rows.append([imageName] + features + [subfolder])
 
 def landmarkOne():
+    """
+    Landmark a single uploaded image.
+    Extracts the 21 hand landmarks, saving an annotated version of the image and stores the landmark coordinates to CSV file.
+    """
     dirContents = os.listdir(datasetDir)
-    if (len(dirContents) == 1 and (dirContents[0].endswith(".png")) 
-    or (dirContents[0].endswith(".jpg"))):
+    if (
+        len(dirContents) == 1 
+        and (dirContents[0].endswith(".png") 
+            or dirContents[0].endswith(".jpg")
+        )
+    ):
         with HandLandmarker.create_from_options(options) as landmarker:
             imageName = dirContents[0]
             imagePath = f"{datasetDir}{imageName}"
@@ -140,7 +155,7 @@ def isCorrectSubfolders():
     return True
 # ---
 
-datasetDir = "ASL_Uploads/"
+datasetDir = "Hands/Giorgio_Hand_Images/Edited/"
 modelDir = "hand_landmarker.task"
 outputDir = "handLandmarks_uploadedFile.csv"
 
