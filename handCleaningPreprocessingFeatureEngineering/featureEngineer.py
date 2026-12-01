@@ -9,6 +9,9 @@ Includes a Hand Landmark feature engineer for Task 2 Q6
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   19/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the featureEngineer.py script, including implementing functions to engineer thumb-fingertip distances, finger extension distances, and joint angles (later made redundant).
+
 """
 
 import numpy as np

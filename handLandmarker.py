@@ -9,6 +9,10 @@ Includes a Hand Landmarker for Task 2 Q5
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   09/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the original handLandmarker.py script, including reading the files, processing the images, and saving the results to a CSV file.
+- 100477992: Split the functionality into two functions, one for the original dataset structure, and another for a single image.
+
 """
 
 from PIL import Image, ImageOps, ImageDraw

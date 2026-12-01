@@ -8,6 +8,9 @@ Includes the advanced game class for Task 2 Q9
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   24/11/2026
 
+@contributions:
+- 100432669: Created the full functionality of the a3_advGame.py script, including implementing the advanced game class, GUI, and player interactions.
+
 """
 
 # %% Setup ====================================================================

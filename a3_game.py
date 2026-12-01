@@ -8,6 +8,10 @@ Includes the game class for Task 1 Q3
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   13/10/2026
 
+@contributions:
+- 100476304: Created the full functionality of the a3_game.py script, including implementing the GUI, game logic, and player interactions.
+- 100432669: Integrated Monte Carlo algorithm into this script, as well as additional fixes.
+
 """
 
 # =============================================================================
