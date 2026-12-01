@@ -84,10 +84,6 @@ def landmarkFormattedFiles():
                 rows.append([imageName] + features + [subfolder])
 
 def landmarkOne():
-    """
-    Landmark a single uploaded image.
-    Extracts the 21 hand landmarks, saving an annotated version of the image and stores the landmark coordinates to CSV file.
-    """
     dirContents = os.listdir(datasetDir)
     if (
         len(dirContents) == 1 
