@@ -19,8 +19,8 @@ import numpy as np
 import os
 
 # --- FUNCTIONS ---
-def landmarkFormattedFiles():
-    with HandLandmarker.create_from_options(options) as landmarker:
+def landmarkFormattedFiles(landmarker, subfolders, datasetDir, failedImages, rows):
+    with landmarker: #HandLandmarker.create_from_options(options) as:
         for subfolder in subfolders:
             imagePath = f"{datasetDir}/{subfolder}"
             for imageName in sorted(os.listdir(imagePath), key=lambda x: int(os.path.splitext(x)[0].split('_')[-1])):
@@ -76,11 +76,11 @@ def landmarkFormattedFiles():
 
                 rows.append([imageName] + features + [subfolder])
 
-def landmarkOne():
+def landmarkOne(landmarker, datasetDir, failedImages, rows):
     dirContents = os.listdir(datasetDir)
-    if (len(dirContents) == 1 and (dirContents[0].endswith(".png")) 
-    or (dirContents[0].endswith(".jpg"))):
-        with HandLandmarker.create_from_options(options) as landmarker:
+    if (len(dirContents) == 1 and (dirContents[0].lower().endswith(".png")) 
+    or (dirContents[0].lower().endswith(".jpg"))):
+        with landmarker: #HandLandmarker.create_from_options(options) as
             imageName = dirContents[0]
             imagePath = f"{datasetDir}{imageName}"
             print(f"Processing {imagePath}...")
@@ -122,8 +122,7 @@ def landmarkOne():
                         draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill="red")
                         draw.text((x + 5, y - 10), str(i), fill="red")
 
-                    os.mkdir(f"{datasetDir}Landmarked/")
-                    annotatedImage.save(f"{datasetDir}Landmarked/annotated_{imageName}")
+                    annotatedImage.save(f"{datasetDir}annotated_{imageName}")
                 else:
                     # If no hand detected in the image
                     noHandCount += 1
@@ -132,60 +131,72 @@ def landmarkOne():
                 failedImages.append((str(imagePath), str(e)))
 
             rows.append([imageName] + features)
+            print(rows)
 
-def isCorrectSubfolders():
+def isCorrectSubfolders(subfolders, datasetDir):
     for sf in subfolders:
         if not os.path.isdir(datasetDir + sf):
             return False
     return True
 # ---
 
-datasetDir = "ASL_Uploads/"
-modelDir = "hand_landmarker.task"
-outputDir = "handLandmarks_uploadedFile.csv"
+def main():
+    datasetDir = "ASL_Uploads/"
+    modelDir = "hand_landmarker.task"
+    outputDir = "handLandmarks_uploadedFile.csv"
 
-BaseOptions = mp.tasks.BaseOptions
-HandLandmarker = mp.tasks.vision.HandLandmarker
-HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
-VisionRunningMode = mp.tasks.vision.RunningMode
+    BaseOptions = mp.tasks.BaseOptions
+    HandLandmarker = mp.tasks.vision.HandLandmarker
+    HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
+    VisionRunningMode = mp.tasks.vision.RunningMode
 
-featureNames = []
-for i in range(21):
-    featureNames.append(f"x{i}")
-    featureNames.append(f"y{i}")
-    featureNames.append(f"z{i}")
+    featureNames = []
+    for i in range(21):
+        featureNames.append(f"x{i}")
+        featureNames.append(f"y{i}")
+        featureNames.append(f"z{i}")
 
-columns = ["imageName"] + featureNames + ["classLabel"]
+    # columns = ["imageName"] + featureNames + ["classLabel"]
 
-subfolders = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]    
+    subfolders = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]    
 
-rows = []
-failedImages = []
-noHandCount = 0
+    rows = []
+    failedImages = []
+    noHandCount = 0
 
-options = HandLandmarkerOptions(
-    base_options=BaseOptions(model_asset_path=modelDir),
-    running_mode=VisionRunningMode.IMAGE,
-    num_hands=1)
-            
-if isCorrectSubfolders():
-    landmarkFormattedFiles()
-else:
-    landmarkOne()
+    options = HandLandmarkerOptions(
+        base_options=BaseOptions(model_asset_path=modelDir),
+        running_mode=VisionRunningMode.IMAGE,
+        num_hands=1)
+                
+    if isCorrectSubfolders(subfolders, datasetDir):
+        columns = ["imageName"] + featureNames + ["classLabel"]
+        landmarkFormattedFiles(HandLandmarker.create_from_options(options), subfolders, datasetDir, failedImages, rows)
+    else:
+        columns = ["imageName"] + featureNames
+        landmarkOne(HandLandmarker.create_from_options(options), datasetDir, failedImages, rows)
 
-df = pd.DataFrame(rows, columns=columns)
-df.to_csv(outputDir, index=False)
+    try:
+        df = pd.DataFrame(rows, columns=columns)
+    except Exception as e:
+        for img in os.listdir(datasetDir):
+            os.remove(f"{datasetDir}/{img}")
+        raise(f"Exception occurred building the dataframe: {e}")
+    df.to_csv(outputDir, index=False)
 
-print(f"Processing complete. Results saved to {outputDir}.")
-print(f"Dataset shape: {df.shape}")
+    print(f"Processing complete. Results saved to {outputDir}.")
+    print(f"Dataset shape: {df.shape}")
 
-print(f"Failed images: {len(failedImages)}")
-for failedImage in failedImages:
-    print(f"Failed to process {failedImage[0]}: {failedImage[1]}")
+    print(f"Failed images: {len(failedImages)}")
+    for failedImage in failedImages:
+        print(f"Failed to process {failedImage[0]}: {failedImage[1]}")
 
-print(f"Rows with all-zero features: ")
-for index, row in df.iterrows():
-    if (row[featureNames] == 0.0).all():
-        print(f"Row {index+1} ({row['imageName']}) has all-zero features.")
+    print(f"Rows with all-zero features: ")
+    for index, row in df.iterrows():
+        if (row[featureNames] == 0.0).all():
+            print(f"Row {index+1} ({row['imageName']}) has all-zero features.")
 
-print(f"Number of images with no hand detected: {noHandCount}")
+    print(f"Number of images with no hand detected: {noHandCount}")
+
+if __name__ == "main":
+    main()

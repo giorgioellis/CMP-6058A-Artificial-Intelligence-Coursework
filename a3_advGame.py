@@ -24,15 +24,22 @@ import json
 import datetime
 from copy import copy
 import time
+#from handLandmarker import subfolders
+import handLandmarker
 #model-related imports
-from sklearn.model_selection import train_test_split, StratifiedKFold
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.ensemble import RandomForestClassifier
-import pandas as pd
+# from sklearn.model_selection import train_test_split, StratifiedKFold
+# from sklearn.tree import DecisionTreeClassifier
+# from sklearn.ensemble import RandomForestClassifier
 from knn import getKNN
-from handCleaningPreprocessingFeatureEngineering.main import featureColumns
-import numpy as np
-import matplotlib.pyplot as plt
+from handCleaningPreprocessingFeatureEngineering.main import (featureColumns, originalFeatureColumns)
+from handCleaningPreprocessingFeatureEngineering.clean import cleanOne
+# from handCleaningPreprocessingFeatureEngineering.analysis import (plotClassDistribution, plotFeatureRangeOfValues, analyseFeatureStatistics)
+from handCleaningPreprocessingFeatureEngineering.preprocess import preprocess
+from handCleaningPreprocessingFeatureEngineering.featureEngineer import featureEngineer
+# import numpy as np
+# import matplotlib.pyplot as plt
+import pandas as pd
+
 import pickle
 #project file-related imports
 from a1_state import State
@@ -71,9 +78,8 @@ moveCount = "0"
 #AI classifier model loaded in
 model = None
 filepath = "models/"
-#KNNMODEL FILE IS EMPTY. REPLACE RANDOM FOREST WITH IT ONCE SORTED
 try:
-    with open(filepath + "randomForestModel.pkl", "rb") as f:
+    with open(filepath + "knnModel.pkl", "rb") as f:
         model = pickle.load(f)
 except FileNotFoundError:
     raise Exception("Failed to locate pickle file.")
@@ -81,7 +87,6 @@ except EOFError:
     raise Exception("No readable input from file provided.")
 except:
     raise Exception("Couldn't load in classifier model.")
-print(model) #temp
 
 # =============================================================================
 
@@ -91,8 +96,6 @@ def stateGUI(state):
     
     moveVar = tk.StringVar(root)
     buttons = []
-
-
 
     boardFrame = tk.Frame(root)
     boardFrame.pack(pady=20)
@@ -113,48 +116,106 @@ def handleASLInput():
     uploadPath = ("ASL_Uploads")
     if not os.path.isdir(uploadPath):
         os.mkdir(uploadPath)
+
+    #delete files in ASL_Uploads if any leftover from a prev move or game
+    for img in os.listdir(uploadPath):
+        os.remove(f"{uploadPath}/{img}")
+    if os.path.exists("handLandmarks_uploadedFile.csv"): os.remove("handLandmarks_uploadedFile.csv")
+    else: print("Uploaded image CSV doesn't exist.")
+    if os.path.exists("upload_engineered.csv"): os.remove("upload_engineered.csv")
+    else: print("Engineered CSV for uploaded image doesn't exist.")
+    
     #get source file path from user
     filePath = askopenfilename()
     if not filePath:
         return
     if not (filePath.lower().endswith(".jpg") or filePath.lower().endswith(".png")):
         messagebox.showerror(title="Wrong File Format", message="Error: The file you uploaded is not a png or jpg.")
+    
     #source file copied into ASL_Uploads folder
     try:
-        shutil.copy(filePath, "/" + uploadPath)
+        # shutil.copy(filePath, f"{uploadPath}/{os.path.basename(filePath)}")
+        shutil.copyfile(filePath, f"{uploadPath}/{os.path.basename(filePath)}")
         print("File upload successful.")
     except shutil.SameFileError:
         print("Source and destination are same file.")
     except PermissionError:
         print("Permission denied.")
-    except:
-        print("Exception occurred.")
+    except Exception as e:
+        print(f"Unknown exception has occurred: {e}")
 
-    fileName = os.path.basename(filePath)
-    fileToProcess = uploadPath + "/" + fileName
-    letter = processASLInput(uploadPath) #PROCESS
+    if not processASLInput(uploadPath):
+        messagebox.showerror(title="Failed To Process", message="Error: Processing of uploaded file failed. Try again.")
+        return
+    letter = processASLInput(uploadPath) #calls functions to run landmarker then model classifier on the image in this folder
+    
     confirmInput = messagebox.askquestion(title="Confirm Input", message="MediaPipe has detected your ASL input as: " + letter + " Do you wish to submit " + letter + " as your move?")
     if confirmInput == "yes":
         moveVar.set(letter)
 
+def aslModelPrediction():
+    #KNN model vars
+    params = list(model.values())
+    xTrain = params[0]
+    yTrain = params[1]
+    bestK = params[2]
+    distanceMetric = params[3]
+
+    #retrieve csv of uploaded img
+    landmarkDir = "handLandmarks_uploadedFile.csv"
+    df = pd.read_csv(landmarkDir)
+    
+    #df cleaning
+    cleaned = cleanOne(df, landmarkDir, originalFeatureColumns)
+    if cleaned is None:
+        print("Failed to clean the dataset.")
+        return None
+    
+    #preprocessing and appending extra features
+    preprocessed = preprocess(cleaned)
+    engineered = featureEngineer(preprocessed)
+    
+    #save new df csv
+    engineered.to_csv("upload_engineered.csv", index=False)
+    for index, row in engineered.iterrows():
+        featureValues = row[featureColumns].values.tolist()
+    
+    predicted = getKNN(featureValues, xTrain, yTrain, bestK, distanceMetric)
+    return predicted
+
 def processASLInput(dirPath):
     try:
-        with open("handLandmarker.py") as f:
-            exec(f.read())
-    except:
-        print("Failed to execute landmarker script.")
+        # with open("handLandmarker.py") as f:
+        #     exec(f.read())
+        handLandmarker.main()
+    except Exception as e:
+        print(f"Failed to execute landmarker script: {e}")
+
+    # for img in os.listdir(dirPath):
+    #     if "annotated_" in img:
+    #         letter = str(aslModelPrediction())
     
     for img in os.listdir(dirPath):
         if "annotated_" in img:
-            #MODEL ANALYSE
-            return letter
-        
-    
+            try:
+                letter = str(aslModelPrediction())
+            except Exception as e:
+                print(f"Failed to return a valid letter using the recogniser model: {e}")
+            finally:
+                if os.path.exists("handLandmarks_uploadedFile.csv"): os.remove("handLandmarks_uploadedFile.csv")
+                else: print("Uploaded image CSV doesn't exist.")
+                if os.path.exists("upload_engineered.csv"): os.remove("upload_engineered.csv")
+                else: print("Engineered CSV for uploaded image doesn't exist.")
+                if os.path.exists(f"{dirPath}/{img}"): os.remove(f"{dirPath}/{img}")
+
+    if letter is not None:
+        return letter
+    return None
     # PROCESS FILE INPUT HERE USING MEDIAPIPE
     # The current solution is temporary and only grabs the name of the letter from file name just to test functionality of popup/move input
-    marker = "advGame_ASL_Input/"
-    letter = file[file.find(marker) + len(marker)]
-    return letter
+    # marker = "advGame_ASL_Input/"
+    # letter = file[file.find(marker) + len(marker)]
+    # return letter
         
 def detectPress(move):
     #detects a button press and returns its letter through moveVar

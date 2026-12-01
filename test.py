@@ -13,3 +13,8 @@ filepath = "models/"
 with open(filepath + "knnModel.pkl", "rb") as f:
     model = pickle.load(f)
 print(model)
+# print(model.values())
+values = list(model.values())
+# print(values[0])
+keys = list(model.keys())
+for k in keys: print(k)
