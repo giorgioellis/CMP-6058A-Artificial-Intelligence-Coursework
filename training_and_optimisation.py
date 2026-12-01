@@ -9,6 +9,9 @@ Includes the methods needed, including training and improving classifiers, and p
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   22/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the training_and_optimisation.py script, including implementing the training and optimisation of KNN, Decision Tree, and Random Forest classifiers, as well as generating heatmaps and confusion matrices for performance evaluation.
+
 """
 
 from sklearn.model_selection import train_test_split, StratifiedKFold

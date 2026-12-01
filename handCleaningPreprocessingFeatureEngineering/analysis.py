@@ -9,6 +9,9 @@ Includes a Hand Landmark data analyser for Task 2 Q6
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   18/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the analysis.py script, including implementing functions to plot class distribution, feature range of values, and analyse feature statistics.
+
 """
 
 import matplotlib.pyplot as plt

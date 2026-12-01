@@ -9,6 +9,10 @@ Includes a State class for Task 1 Q1
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   13/10/2026
 
+@contributions:
+- 100432669: Created the full functionality of the a1_state.py script.
+- 100434892: Fixed bug in successors function which was yielding incorrect versions of the grid. Added documentation to each function.
+
 """
 
 from copy import copy

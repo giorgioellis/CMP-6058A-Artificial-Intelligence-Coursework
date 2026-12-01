@@ -9,6 +9,9 @@ Includes a Hand Landmark data cleaner, preprocessor and feature engineer for Tas
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   18/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the main.py script, including implementing functions to combine landmark data, clean, preprocess, and engineer features, as well as performing analysis on the data at each stage.
+
 """
 
 import pandas as pd

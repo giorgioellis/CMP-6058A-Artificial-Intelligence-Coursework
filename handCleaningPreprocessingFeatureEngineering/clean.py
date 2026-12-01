@@ -9,6 +9,9 @@ Includes a Hand Landmark data cleaner for Task 2 Q6
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   18/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the clean.py script, including implementing functions to clean the dataset by identifying and removing noise, outliers, duplicates, and invalid class labels.
+
 """
 
 alphabet = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
