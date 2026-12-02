@@ -9,6 +9,9 @@ Includes a Hand Landmark data preprocessor for Task 2 Q6
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   19/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the preprocess.py script, including implementing functions to translate and normalise hand landmark coordinates, making hand pose recognition independent of hand position and size.
+
 """
 
 import numpy as np

@@ -9,6 +9,10 @@ Includes a Hand Landmarker for Task 2 Q5
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   09/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the original handLandmarker.py script, including reading the files, processing the images, and saving the results to a CSV file.
+- 100477992: Split the functionality into two functions, one for the original dataset structure, and another for a single image.
+
 """
 
 from PIL import Image, ImageOps, ImageDraw
@@ -20,6 +24,13 @@ import os
 
 # --- FUNCTIONS ---
 def landmarkFormattedFiles(landmarker, subfolders, datasetDir, failedImages, rows):
+    """
+    The original function to landmark all images in the dataset directory, expecting a set subfolder 
+    structure ranging from A-Z, with each folder containing images of the corresponding letter.
+    Processes each image, detecting hand landmarks using the MediaPipe model .task file, and saves annotated 
+    images in a new directory alongside the original dataset, and compiles the landmark coordinates into a CSV file 
+    for later use.
+    """
     with landmarker: #HandLandmarker.create_from_options(options) as:
         for subfolder in subfolders:
             imagePath = f"{datasetDir}/{subfolder}"
@@ -65,8 +76,8 @@ def landmarkFormattedFiles(landmarker, subfolders, datasetDir, failedImages, row
                             draw.ellipse((x - 2, y - 2, x + 2, y + 2), fill="red")
                             draw.text((x + 5, y - 10), str(i), fill="red")
 
-                        os.makedirs(f"{datasetDir} Landmarked/{subfolder}", exist_ok=True)
-                        annotatedImage.save(f"{datasetDir} Landmarked/{subfolder}/annotated_{imageName}")
+                        os.makedirs(f"{datasetDir.rstrip('/')} Landmarked/{subfolder}", exist_ok=True)
+                        annotatedImage.save(f"{datasetDir.rstrip('/')} Landmarked/{subfolder}/annotated_{imageName}")
                     else:
                         # If no hand detected in the image
                         noHandCount += 1

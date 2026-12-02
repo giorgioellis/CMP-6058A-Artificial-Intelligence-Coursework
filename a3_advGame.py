@@ -8,18 +8,24 @@ Includes the advanced game class for Task 2 Q9
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   24/11/2026
 
+@contributions:
+- 100432669: Created the functionality of the a3_advGame.py script based on the inital work done by 100476304, this includes
+             Extra Features: Turn timer, Turn tracker, Noise map feature for randomly generated maps, Logging games into JSON file, Uploading JSON files of HINGER games and base replay system, sound effects using winsound
+             Implemented the foundations for ASL hand image input including adding the button to upload hand images from file explorer, error and confirmation popups and handling/processing the move after successful hand input.
+- 100476304: Extended the replay system to include clock recording, display move log inside replay screen and step through feature to go turn by turn through a replay.
+- 100477992: Updated ASL hand input initially created by 100432669 to load the best hand detection model to predict a letter input to the game.
+
 """
 
-# =============================================================================
+# %% Setup ====================================================================
 #general and GUI-related imports
 import tkinter as tk
 from tkinter import ttk
 from tkinter.filedialog import askopenfilename
-from tkinter import messagebox
+from tkinter import messagebox 
 import os
 import shutil
 import random
-import winsound
 import json
 import datetime
 from copy import copy
@@ -41,7 +47,12 @@ from handCleaningPreprocessingFeatureEngineering.featureEngineer import featureE
 import pandas as pd
 
 import pickle
-#project file-related imports
+from copy import copy
+import time  #!!! can likely make redundant though using tkinter
+
+#### LEAVE COMMENTED IF NOT ON WINDOWS
+#import winsound
+
 from a1_state import State
 from a2_agent import Agent
 
@@ -56,7 +67,7 @@ TODO:
 
 """
 
-#GUI variables
+#Global variables, mostly tkinter related
 root = None
 buttons = []
 moveVar = None
@@ -71,9 +82,10 @@ isReplay = False
 moveTimer = None
 outOfTime = False
 timerID = None
-countdown = "30"
+countdown = "30"  # option to change this in setup
 moveUi = None
 moveCount = "0"
+replayLogFrame = None  #!!! this is scuffed
 
 #AI classifier model loaded in
 model = None
@@ -88,28 +100,98 @@ except EOFError:
 except:
     raise Exception("Couldn't load in classifier model.")
 
-# =============================================================================
+# %% GUI SETUP ================================================================
 
-#GUI functions
 def stateGUI(state):
-    global buttons, moveVar
-    
+    global buttons, moveVar, replayLogFrame
+
     moveVar = tk.StringVar(root)
     buttons = []
 
-    boardFrame = tk.Frame(root)
-    boardFrame.pack(pady=20)
-    fileButton = tk.Button(root, text="Input Move Via ASL", width=15, height=2, font=("Arial", 12, "bold"), relief="flat", bd=0, bg="light grey", activebackground="blue", command=handleASLInput)
-    fileButton.place(x=225, y=625)
+    if isReplay:
+        #Main container
+        mainFrame = tk.Frame(root)
+        mainFrame.pack(pady=(5, 10), padx=10, fill="both", expand=True)
+
+        #Left Container
+        boardFrame = tk.Frame(mainFrame)
+        boardFrame.pack(side="left", padx=10)
+
+        #Right Container
+        replayFrame = tk.Frame(mainFrame)
+        replayFrame.pack(side="right", padx=10, fill="both", expand=True)
+
+        #Title for move log
+        tk.Label(replayFrame, text="Move Log", font=("Arial", 16, "bold")
+                 ).pack(pady=(0, 5))
+
+        #Scrolling and canvas (for the log/table) initialisation
+        logContainer = tk.Frame(replayFrame, bg="#f0f0f0")
+        logContainer.pack(fill="both", expand=True)
+        logCanvas = tk.Canvas(logContainer, bg="#f0f0f0")
+        logScrollbar = ttk.Scrollbar(logContainer)
+        replayLogFrame = tk.Frame(logCanvas, bg="#f0f0f0")
+
+        #Makes the table fill the canvas
+        logWindow = logCanvas.create_window((0, 0), window=replayLogFrame, 
+                                            anchor="nw")
+
+        #Update handleing
+        def updateLogSize(event):
+            logCanvas.configure(scrollregion=logCanvas.bbox("all"))
+
+        def updateLogWidth(event):
+            logCanvas.itemconfigure(logWindow, width=event.width)
+
+        replayLogFrame.bind("<Configure>", updateLogSize)
+        logCanvas.bind("<Configure>", updateLogWidth)
+
+        #Canvas and scroll setup x2
+        logCanvas.configure(yscrollcommand=logScrollbar.set)
+        logCanvas.pack(side="left", fill="both", expand=True)
+        logScrollbar.pack(side="right", fill="y")
+
+        #Controls (previous, play/pause, next)
+        controlsFrame = tk.Frame(replayFrame, bg="#f0f0f0")
+        controlsFrame.pack(fill="x", pady=10)
+
+        tk.Button(controlsFrame, text="|< Previous", 
+                  command=game.replayPreviousMove, width=12,).pack(side="left",
+                                                                   padx=5)
+        
+        game.replayPlayButton = tk.Button(controlsFrame, text="Play", 
+                                          command=game.replayToggle, width=10)
+        game.replayPlayButton.pack(side="left", padx=5)
+
+        tk.Button(controlsFrame, text="Next >|", command=game.replayNextEvent, 
+                  width=12,).pack(side="left", padx=5)
+
+        #Scroll wheel event handleing
+        def scrollLog(event): logCanvas.yview_scroll(int(-1 * (event.delta / 120)), "units")
+        logCanvas.bind("<Enter>", lambda e: logCanvas.bind_all("<MouseWheel>", scrollLog))
+        logCanvas.bind("<Leave>", lambda e: logCanvas.unbind_all("<MouseWheel>"))
+    
+    else: #If not a replay (its a normal game)
+        boardFrame = tk.Frame(root)
+        boardFrame.pack(pady=20)
+        
+        #ASL input button
+        fileButton = tk.Button(root, text="Input Move Via ASL", width=15,
+        height=2, font=("Arial", 12, "bold"), relief="flat", bd=0,
+            bg="light grey", activebackground="blue", command=handleASLInput)
+        fileButton.pack(pady=10)
+
+    #Creates the board
     for i in range(25):
         button = tk.Button(boardFrame, text=chr(i + 65), width=8, height=3,
-            font=("Arial", 12, "bold"), relief="flat", bd=0, 
-            activebackground="blue", command=lambda x=i: detectPress(x))
-
-        button.grid(row=i // 5,column=i % 5, padx=2,pady=2)
+                           font=("Arial", 12, "bold"), relief="flat", bd=0,
+                           activebackground="blue",command=lambda x=i: detectPress(x))
+        button.grid(row=i // 5, column=i % 5, padx=2, pady=2)
         buttons.append(button)
 
     updateBoard(state)
+
+# %% ASL Input Handling =======================================================
 
 def handleASLInput():
     #check for destination dir, make if not there
@@ -218,27 +300,22 @@ def processASLInput(dirPath):
     # return letter
         
 def detectPress(move):
-    #detects a button press and returns its letter through moveVar
     moveVar.set(chr(move + 65))
 
-
-def flashGrid(move, color="blue"): #flashes the given frid position the color
+#flashes the given grid position the given color, can reset board after 0.4s
+def flashGrid(move, color="blue", reset=True):
     index = ord(move.upper()) - 65
-
-    #Exits function if move Z is called (through exiting the game)
-    if (index == 25):
-        return
     
+    #Z Exception
+    if index == 25:
+        return
+
     buttons[index].config(bg=color, fg="white")
     root.update_idletasks()
-    root.after(400, lambda: updateBoard(game.state))
+    if reset:
+        root.after(400, lambda: updateBoard(game.state))
 
-def playSound(sound):
-    if sound == "move":
-        winsound.PlaySound("Sound_Effects/Move.wav", winsound.SND_FILENAME | winsound.SND_ASYNC)
-    if sound == "victory":
-        winsound.PlaySound("Sound_Effects/Victory.wav", winsound.SND_FILENAME | winsound.SND_ASYNC)
-
+#updates the board state
 def updateBoard(state):
     for i in range(25):
         if state.grid[i] == 1:
@@ -247,33 +324,36 @@ def updateBoard(state):
             buttons[i].config(state="normal", bg="#777777", fg="white")
     root.update_idletasks()
 
+#updates the scores
 def updateScores(game):
     playerALabel.config(text=f"{game.playerA.name}: {game.playerA.score}")
     playerBLabel.config(text=f"{game.playerB.name}: {game.playerB.score}")
     root.update()
 
-
+#updates the current players turn
 def updateTurn(player):
-    #displays whose turn it is
     turnLabel.config(text=f"{player.name}'s turn")
 
-def updateTimer():
-        global moveTimer, outOfTime, moveVar, timerID
-
-        currentTime = int(moveTimer.get())
-
-        if currentTime > 0:
-            moveTimer.set(currentTime - 1)
-            timerID = root.after(1000, updateTimer)
-        else:
-            outOfTime = True
-            moveVar.set("Z")
-
+#!!!!!
 def updateMoveCount():
     global moveCount, moveUi
     moveCount = int(moveUi.get()) + 1
     moveUi.set(moveCount)
+    
+#updates the timer using the global variables
+def updateTimer():
+    global moveTimer, outOfTime, moveVar, timerID
 
+    currentTime = int(moveTimer.get())
+
+    if currentTime > 0:
+        moveTimer.set(currentTime - 1)
+        timerID = root.after(1000, updateTimer)
+    else:
+        outOfTime = True
+        moveVar.set("Z")
+
+#resets the timer for per turn times
 def resetTimer():
     global timerID, moveTimer, outOfTime
 
@@ -282,8 +362,12 @@ def resetTimer():
 
     outOfTime = False
     moveTimer.set(countdown)
-    timerID = root.after(1000, updateTimer) 
+    timerID = root.after(1000, updateTimer)
+    
+#resets the timer for per player times
+#!!! needs implimentation
 
+#Stops the timer after a move is made while the gui updates
 def stopTimer():
     global timerID
 
@@ -291,36 +375,28 @@ def stopTimer():
         root.after_cancel(timerID)
         timerID = None
 
+# %% Replay Functions =========================================================
+
+#saves the match history to a json file for future replay and move eval
 def saveReplay(playerA, playerB, winner, moveHistory, map):
     dateTime = datetime.datetime.now()
     title = f"{playerA.name} vs {playerB.name} {dateTime.strftime('%Y-%m-%d_%H-%M-%S')}"
-    replayData = { 
+    replayData = {
         "Date": dateTime.isoformat(),
-        "PlayerA": {
-            "Name": playerA.name,
-            "Type": playerA.type,
-            "Algorithm": playerA.mode,
-            "Score": playerA.score
-        },
-        "PlayerB": {
-            "Name": playerB.name,
-            "Type": playerB.type,
-            "Algorithm": playerB.mode,
-            "Score": playerB.score
-        },
-        "Winner": winner,
-        "Map": map,
-        "Moves": []
-    }
+        "PlayerA": {"Name": playerA.name, "Type": playerA.type, 
+                    "Algorithm": playerA.mode, "Score": playerA.score},
+        "PlayerB": {"Name": playerB.name, "Type": playerB.type,
+                    "Algorithm": playerB.mode, "Score": playerB.score},
+                    "Winner": winner, "Map": map, "Moves": []}
+        #!!! Clock type or something like that here, [P ,30], permove 30s, [A, 60], absolute 1m
+    
+    #saves each turn using the move history list
     for turn, move in enumerate(moveHistory):
-        playerMove = {
-            "TurnNumber": turn,
-            "Player": move["Name"],
-            "Move": move["Move"],
-            "Score": move["Score"]
-        }
+        playerMove = {"TurnNumber": turn, "Player": move["Name"], "Move": move["Move"],
+                      "Score": move["Score"], "Clock": move["Clock"]}
         replayData["Moves"].append(playerMove)
-    # Getting folder path debugged with AI    
+
+    # Getting folder path debugged with AI
     folder = os.path.dirname(os.path.abspath(__file__))
     replaysFolder = os.path.join(folder, "Replays")
     os.makedirs(replaysFolder, exist_ok=True)
@@ -328,36 +404,16 @@ def saveReplay(playerA, playerB, winner, moveHistory, map):
     with open(filePath, "w") as f:
         json.dump(replayData, f, indent=4)
 
-def handleReplayInput(retrieveSetup):
-    global isReplay
-    filePath = askopenfilename()
-    if not filePath:
-        return
-    if not filePath.endswith(".json"):
-        messagebox.showerror(title="Wrong File Format", message="Error: The file you uploaded is not in JSON format.")
-        return
-    with open(filePath, "r") as f:
-        data = json.load(f)
-    if not validateReplay(data):
-        messagebox.showerror(title="Wrong JSON Format", message="Error: The file you uploaded is not in the correct JSON format for a Hinger replay.")
-        return
-    nameA = data["PlayerA"]["Name"]
-    nameB = data["PlayerB"]["Name"]
-    date = data["Date"]
-    confirmInput = messagebox.askquestion(title="Confirm Input", message="Replay detected for: " + nameA + " vs " + nameB + " on: " + date + ". Do you wish to watch this replay?")
-    if confirmInput == "yes":
-        isReplay = True
-        retrieveSetup(data)
-
+#validates the json at least has the required fields
 def validateReplay(data):
-    requiredKeys = ["Date", "PlayerA", "PlayerB", "Map", "Winner", "Moves"]
-    if not all(key in data for key in requiredKeys):
+    requiredFields = ["Date", "PlayerA", "PlayerB", "Map", "Winner", "Moves"]
+    if not all(field in data for field in requiredFields):
         return False
-    playerKeys = ["Name", "Type", "Algorithm"]
+    playerFields = ["Name", "Type", "Algorithm"]
     for player in ["PlayerA", "PlayerB"]:
         if not isinstance(data[player], dict):
             return False
-        if not all(key in data[player] for key in playerKeys):
+        if not all(field in data[player] for field in playerFields):
             return False
     if not isinstance(data["Date"], str):
         return False
@@ -365,11 +421,92 @@ def validateReplay(data):
         return False
     if not isinstance(data["Moves"], list):
         return False
-
     return True
 
-# =============================================================================
+#handles the clicking of the upload replay button
+def handleReplayInput(retrieveSetup):
+    global isReplay
+    filePath = askopenfilename()
+    if not filePath:
+        return
+    if not filePath.endswith(".json"):
+        messagebox.showerror(title="Wrong File Format",
+                message="Error: The file you uploaded is not in JSON format.")
+        return
 
+    #Open the file and validates
+    with open(filePath, "r") as f:
+        data = json.load(f)
+    if not validateReplay(data):
+        messagebox.showerror(title="Wrong JSON Format",
+            message="Error: The file you uploaded is not in the correct JSON" +
+            "format for a Hinger replay.")
+        return
+    
+    #setup for conformation message
+    nameA = data["PlayerA"]["Name"]
+    nameB = data["PlayerB"]["Name"]
+    date = data["Date"]
+    
+    #confirmation message
+    confirmInput = messagebox.askquestion(title="Confirm Input",
+        message="Replay detected for: " + nameA + " vs " + nameB + " on: " + 
+        date + ". Do you wish to watch this replay?")
+    if confirmInput == "yes":
+        isReplay = True
+        retrieveSetup(data)
+
+
+def updateReplayLog(replayLogFrame, moveHistory, currentMove):
+    for widget in replayLogFrame.winfo_children(): #clears the existing log
+        widget.destroy()
+
+    #creates headers
+    headers = ["Turn", "Player", "Move", "Clock", "Score", "Rating"]
+    for col, header in enumerate(headers):
+        tk.Label(replayLogFrame, text=header, font=("Arial", 10, "bold"),
+            bg="#333333", fg="white", padx=5, pady=5).grid(
+                                                row=0, column=col, sticky="ew")
+                                        #sticky East West streches horizontally
+
+    #displays the info from moveHistory
+    for index, move in enumerate(moveHistory):
+        moveValue = move["Move"]
+        # !!!!! determine the move's rating/eval, this could be done with ab/minimax
+        if moveValue == "TIMEOUT":
+            Rating = "Timeout"
+        elif "INVALID" in moveValue:
+            Rating = "Invalid"
+        else:
+            Rating = "Valid"
+
+        clock = f"{move['Clock']:.2f}s"
+        values = [move["TurnNumber"] + 1, move["Player"], moveValue, clock,
+            move["Score"], Rating]
+
+        #!!!!! Hilights the current move  Could adjust flash grid for this...
+        if "INVALID" in moveValue:
+            bg = "#FADBD8"
+        elif moveValue == "TIMEOUT":
+            bg = "#E5E5E5"
+        elif index == currentMove:
+            bg = "#D6EAF8"
+        elif index % 2 == 0:
+            bg = "#FFFFFF"
+        else:
+            bg = "#F2F2F2"
+        for col, value in enumerate(values):
+            tk.Label(replayLogFrame, text=str(value), bg=bg, padx=5, pady=4
+                     ).grid(row=index + 1, column=col, sticky="ew")
+
+    #Fixes the columns horizontal display issue
+    for col in range(len(headers)):
+        replayLogFrame.grid_columnconfigure(col, weight=1)
+
+
+# %% Player Class =============================================================
+
+#stores each players score, type, coulds tore time when applicable
 class Player:
     def __init__(self, name="unknownHuman", agent=None, mode="alphabeta"):
         self.score = 100
@@ -382,65 +519,72 @@ class Player:
             self.type = "agent"
             self.name = name if name != "unknownHuman" else agent.name
 
-    #!!!Impliment modes? make model use specific algorithm(s), current implimentation in agent is scuffed
+    #used to get the move from the Player, method changes based on agent & mode
     def getMove(self, state):
         updateMoveCount()
-        
         if self.type == "human":
             moveVar.set("")
             resetTimer()
             root.wait_variable(moveVar)
             stopTimer()
-
             if gameCancelled:
                 return None
-
             return moveVar.get()
-    
-        #delay befro displaying the agents move
+
+        #delay before displaying the agents move
         print("Agent is thinking")
         move = self.agent.next_move(state, self.mode)
         delay = tk.IntVar(root)
-        root.after(1000, lambda: delay.set(1))
+        root.after(1000, lambda: delay.set(1)) #!!! may want to toggle off batch agent v agent testing
         root.wait_variable(delay)
-        
         return move
 
-# =============================================================================
 
+# %% Game Class ===============================================================
+
+#Sores info about the game and handles logic
 class Game:
-    def __init__(self, state, nameA, nameB, agentA, agentB, modeA="alphabeta", modeB="alphabeta", replayMoves=None, replayWinner=None):
+    def __init__(self, state, nameA, nameB, agentA, agentB, modeA="alphabeta",
+        modeB="alphabeta", replayMoves=None, replayWinner=None):
         self.state = state
         self.playerA = Player(nameA, agentA, modeA)
         self.playerB = Player(nameB, agentB, modeB)
         self.moveHistory = []
-        self.map = copy(state.grid)
+        self.startGrid = copy(state.grid)
         self.replayMoves = replayMoves
         self.replayWinner = replayWinner
-    
-    #Logic behind calling state.move
-    def makeMove(self, currPlayer, move):
-        playSound("move")
-        moveInt = ord(move) - 65 #captial letter as input; converted A=65
+        self.replayIndex = -1
+        self.replayPlaying = False
+        self.replayAfterId = None
+        self.replayPlayButton = None
+
+    # %% Game Match Functions =================================================
+    #Logic behind actually makeing a move that affects the board and gets saved to moveHistory
+    def makeMove(self, currPlayer, move, turnTime):
+        #### LEAVE COMMENTED IF NOT ON WINDOWS
+        #playSound("move")
+        moveInt = ord(move) - 65  #captial letter as input; converted A=65
         cost = len(self.state.checkActiveNeighbours(moveInt))
         regionsBefore = self.state.numRegions()
-
         self.state.move(move)
-        
+
         #score calculation
         currPlayer.score -= cost
         if self.state.numRegions() > regionsBefore:
             currPlayer.score += 100
-
-        self.moveHistory.append({ "Name" : currPlayer.name,
-                                  "Move" : move,
-                                  "Score": currPlayer.score})
-
-        #check for avalible moves left
+        
+        #appends to the moveHistory at time the move is made, for saving
+        #!!! could add clock settings for per turn and absolute player timers like chess
+        self.moveHistory.append({"Name": currPlayer.name,
+                                 "Move": move,
+                                 "Score": currPlayer.score,
+                                 "Clock": turnTime})
+        #check for avalible moves left, returns if no valid moves left (game over)
         if self.state.checkGameOver():
             return True
         return False
 
+#Logic for handeling a whole match
     def match(self):
         global outOfTime
         currPlayer = self.playerA
@@ -448,7 +592,8 @@ class Game:
         winner = None
         winnerScore = None
 
-        def assignWinner(currPlayer):
+        #function used for invalid moves and timeout to assign winner as not current player, returns their score aswell
+        def reverseWinner(currPlayer):
             if currPlayer == self.playerA and self.playerA.type == "human":
                 winner = self.playerB.name
                 winnerScore = self.playerB.score
@@ -457,28 +602,43 @@ class Game:
                 winnerScore = self.playerA.score
             return winner, winnerScore
 
-                
-
-        while not gameOver:
+        #loop while game is running
+        while not gameOver:  #Might want to check while not outoftime aswell
             #gets the move the agent wants to make
+            turnTime = time.time()
             move = currPlayer.getMove(self.state)
+            turnTime = time.time() - turnTime
 
-            # Forfeits the game if escape key pressed and current player is a human
-            if gameCancelled or outOfTime:
-                winner, winnerScore = assignWinner(currPlayer)
+            #Forfeits the game if either conditions are met and current player is a human
+            if gameCancelled:
+                winner, winnerScore = reverseWinner(currPlayer)
                 break
 
-            try: #trys to make a move, if invalid will raise exception
-                gameOver = self.makeMove(currPlayer, move)
+            if outOfTime:
+                self.moveHistory.append({"Name": currPlayer.name,
+                                         "Move": "TIMEOUT",
+                                         "Score": currPlayer.score,
+                                         "Clock": turnTime,})
+                winner, winnerScore = reverseWinner(currPlayer)
+                #gameOver = True
+                break
+
+            #attempts to make the move
+            try:
+                gameOver = self.makeMove(currPlayer, move, turnTime)
                 updateBoard(self.state)
                 updateScores(self)
                 flashGrid(move)
                
             
-            except Exception: #if an invalid move is made
+            except Exception: #nolonger need the e for debugging
                 print("Invalid move; the current player losses\n")
-                flashGrid(move, "red") #flash the illegal move
-                if currPlayer == self.playerA: #sets non current player to winner
+                self.moveHistory.append({"Name": currPlayer.name,
+                                         "Move": str(move) + " INVALID",
+                                         "Score": currPlayer.score,
+                                         "Clock": turnTime})
+                flashGrid(move, "red")  #flashes the illegal move
+                if (currPlayer == self.playerA):  #could replace with reverseWinner()
                     winner = self.playerB.name
                 else:
                     winner = self.playerA.name
@@ -489,78 +649,187 @@ class Game:
             if gameOver:
                 break
 
-            #update current player
+            #updates the current player for the start of the next turn
             if currPlayer == self.playerA:
                 currPlayer = self.playerB
             else:
                 currPlayer = self.playerA
             updateTurn(currPlayer)
+        #Game loop has terminated
 
-        #determines the winner
+        #determines the winner, if not already set ie by an invalid move/forfit
         if winner == None:
             if self.playerA.score > self.playerB.score:
                 winner = self.playerA.name
-                winnerScore = self.playerA.score
-    
+                winnerScore = self.playerA.score    
             elif self.playerB.score > self.playerA.score:
                 winner = self.playerB.name
                 winnerScore = self.playerB.score
-    
-            else: winnerScore = None
-        else: winnerScore = None
-    
-        #display the winner
-        if winner == None: resultLabel.config(text="It's a draw!")
-        else: 
-            resultLabel.config(text=f"The winner is {winner}!")
-            playSound("victory")
-        turnLabel.config(text="GAME OVER")
-    
-        #disable board after game over
-        for button in buttons:
-            button.config(state="disabled")
-        updateScores(self)
-        root.after(2000, root.destroy)
-        saveReplay(self.playerA, self.playerB, winner, self.moveHistory, self.map)
-        return winner, winnerScore
-
-    def playReplay(self):
-        for moveData in self.replayMoves:
-            move = moveData["Move"]
-
-            if moveData["Player"] == self.playerA.name:
-                currPlayer = self.playerA
             else:
-                currPlayer = self.playerB
-            updateTurn(currPlayer)
+                winnerScore = None
+        else:
+            winnerScore = None
 
-            delay = tk.BooleanVar(root)
-            root.after(1000, delay.set, True)
-            root.wait_variable(delay)
-
-            self.state.move(move)
-            currPlayer.score = moveData["Score"]
-
-            moveUi.set(moveData["TurnNumber"] + 1)
-            playSound("move")
-            updateBoard(self.state)
-            updateScores(self)
-            flashGrid(move)
-
-        winner = self.replayWinner
-        playSound("victory")
-        if winner is None:
+        #displays the winner
+        if winner == None:
             resultLabel.config(text="It's a draw!")
         else:
             resultLabel.config(text=f"The winner is {winner}!")
-        turnLabel.config(text="REPLAY FINISHED")
+            #### LEAVE COMMENTED IF NOT ON WINDOWS
+            #playSound("victory")
+        turnLabel.config(text="GAME OVER")
+    
+        #disable board after game over but dont delete
         for button in buttons:
             button.config(state="disabled")
-        root.after(2000, root.destroy)
+        updateScores(self)
+        saveReplay(self.playerA, self.playerB, winner, self.moveHistory, self.startGrid)
+        return winner, winnerScore
 
-# =============================================================================
+    # %% Game Replay Functions ================================================
+    
+    def replayInit(self): #setups the replay
+        self.replayIndex = -1
+        self.replayPlaying = False #start paused
+        self.playerA.score = 100 #initial seeding score, will update on play
+        self.playerB.score = 100
+        self.state = State(copy(self.startGrid)) #create a copy of the state object
 
-#board generation
+        updateBoard(self.state)
+        updateScores(self)
+        moveUi.set(0)
+        updateTurn(self.playerA)
+        updateReplayLog(replayLogFrame, self.replayMoves, self.replayIndex)
+    
+    # Play and pause functions ================================================
+    
+    #starts/continues automatic playback
+    def replayResumePlayback(self):
+        if not self.replayPlaying:
+            return
+        nextIndex = self.replayIndex + 1 #finds said next move
+        if nextIndex >= len(self.replayMoves):#returns if no next move
+            self.replayPause()
+            return
+        #delays converting the seconds in json to miliseconds for tkinter
+        clock = self.replayMoves[nextIndex]["Clock"]
+        delayLength = max(250, int(float(clock) * 1000)) #!!! could change this to be flat
+        self.replayAfterId = root.after(delayLength, self.replayExecuteScheduled)        
+
+    #pauses automatic playback
+    def replayPause(self):
+        self.replayPlaying = False #stops automatic playback
+        if self.replayAfterId is not None: #cancels the next move if needed
+            root.after_cancel(self.replayAfterId)
+            self.replayAfterId = None
+        self.replayPlayButton.config(text="Play") #updates button name
+
+    #toggles between play and paused, used whe pressing the button
+    def replayToggle(self):
+        if self.replayPlaying: #if playing it pauses and returns
+            self.replayPause()
+            return
+        self.replayPlaying = True #else resumes automatic playback
+        self.replayPlayButton.config(text="Pause")
+        self.replayResumePlayback()
+        
+    #pauses playback and advances one move, used when hitting next
+    def replayNextEvent(self):
+        self.replayPause()
+        self.replayAdvanceMove()
+
+    #updating state and playback ==============================================
+    
+    #Displays the end of replay screen
+    def replayEndEvent(self):
+        self.replayPlaying = False
+        if self.replayAfterId is not None:
+            root.after_cancel(self.replayAfterId)
+            self.replayAfterId = None
+        if self.replayWinner is None:
+            resultLabel.config(text="It's a draw!")
+        else:
+            resultLabel.config(text=f"The winner is {self.replayWinner}!")
+        turnLabel.config(text="REPLAY FINISHED")
+    
+    #exeutes the scheduled move for automatic playback
+    def replayExecuteScheduled(self):
+        self.replayAfterId = None #resets the id
+        if not self.replayPlaying:return
+        self.replayAdvanceMove() #executes the move
+        if self.replayPlaying: #schedules the next one if playing
+            self.replayResumePlayback()
+
+    #executes a single replay move without updating the GUI
+    def replayExecuteMove(self, index):
+        moveData = self.replayMoves[index]
+        move = moveData["Move"]
+        #identify the player making the move
+        if moveData["Player"] == self.playerA.name: currPlayer = self.playerA
+        else: currPlayer = self.playerB
+        #executes valid moves and skips non executable moves
+        if move != "TIMEOUT" and "INVALID" not in move:
+            try: self.state.move(move)
+            except Exception as e:
+                print(f"\nreplay error\nIndex: {index}\nMove: {move}")
+                print(f"Player: {moveData['Player']}\nboard: {self.state.grid}")
+                print(f"Error: {e}")
+                raise
+        currPlayer.score = moveData["Score"] #updates to correct score
+        return move, currPlayer
+    
+    #executes the next move with the correct gui updates for automatic play
+    def replayAdvanceMove(self):
+        nextIndex = self.replayIndex + 1
+        if nextIndex >= len(self.replayMoves):
+            self.replayEndEvent()
+            return
+        #finds and updates the players
+        move, currPlayer = self.replayExecuteMove(nextIndex)
+        updateTurn(currPlayer)
+        updateBoard(self.state) #updates the board to reset the prior flash
+        if "INVALID" in move: #flashes current move
+            flashGrid(move.replace(" INVALID", ""), "red", reset=False)
+        elif move != "TIMEOUT":
+            flashGrid(move, reset=False)
+        self.replayIndex = nextIndex #updates teh index, moveUi, log and scores
+        moveUi.set(nextIndex + 1)
+        updateScores(self)
+        updateReplayLog(replayLogFrame, self.replayMoves, self.replayIndex)
+        #triggers the end screen/event when replay is over
+        if self.replayIndex == len(self.replayMoves) - 1:
+            if self.replayPlaying:
+                self.replayPause()
+            self.replayEndEvent()
+    
+    #Fakes going back a move by reloading the state and moving forwards
+    def replayPreviousMove(self): # !!! does not show correct grid flahs and have to hit prev twice
+        self.replayPause()
+        #finds prior move without trying to find move -2,
+        targetIndex = max(-1, self.replayIndex - 1)
+        #reset the board and scores
+        self.state = State(copy(self.startGrid))
+        self.playerA.score = 100
+        self.playerB.score = 100
+        #replays up to target position
+        for index in range(targetIndex):
+            self.replayExecuteMove(index)
+        #set index to the move before the target
+        self.replayIndex = targetIndex - 1
+        resultLabel.config(text="") #clear previous result
+        #execute the final move to target normally, including GUI updates
+        if targetIndex >=0: self.replayAdvanceMove()
+        else: #allows resetting boardstate after hitting play/prev/next
+            self.replayIndex = -1 #else it attempts to execute last value in list
+            updateTurn(self.playerA)
+            updateBoard(self.state)
+            updateScores(self)
+            updateReplayLog(replayLogFrame, self.replayMoves, -1)
+
+
+# %% Gameplay Setup ===========================================================
+
+# board generation
 def initState(method="Map A"):
     state = State([1,1,0,0,1, #!!! Tmp, impliment better board options 
                    1,1,0,0,0,
@@ -582,7 +851,7 @@ def initState(method="Map A"):
                        1,1,1,1,1,
                        1,1,1,1,1])
         
-    if method =="Noise":
+    if method == "Noise":
         noiseMap = []
         cells = 25
         minimumActiveCells = random.randint(8, 25)
@@ -597,99 +866,106 @@ def initState(method="Map A"):
 
 #has built in setup screen
 def playSetup(root):
-    setupData = None #trap card
+    setupData = None  #tkinter needs this accessable
     players = {}
-    
-    tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=15)
-    
+
+    tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=10)
+
     def retrieveSetup(replayData=None):
         global isReplay
-        nonlocal setupData #trap card - uses the shared variable to bypass tinkter
-        
-        agentA = None #Human
-        agentB = None        
+        nonlocal setupData  #uses this to bypass tinkter restrictions
+
+        agentA = None  #Human
+        agentB = None
         if players[1]["type"].get() == "Agent":
             agentA = Agent(["minimax", "alphabeta", "montecarlo"])
         if players[2]["type"].get() == "Agent":
             agentB = Agent(["minimax", "alphabeta", "montecarlo"])
-        
+
         modeA = players[1]["algorithm"].get()
         modeB = players[2]["algorithm"].get()
-        
+
         nameA = players[1]["name"].get()
         nameB = players[2]["name"].get()
-        
+
         generationMethod = generation.get()
         state = initState(generationMethod)
 
         if not isReplay:
-            setupData = state, nameA, nameB, agentA, agentB, modeA, modeB, None, None
+            setupData = (state, nameA, nameB, agentA, agentB, 
+                                    modeA, modeB, None, None)
         else:
             state = State(replayData["Map"])
-            setupData = state, replayData["PlayerA"]["Name"], replayData["PlayerB"]["Name"], None, None, replayData["PlayerA"]["Algorithm"], replayData["PlayerB"]["Algorithm"], replayData["Moves"], replayData["Winner"]
+            setupData = (state, replayData["PlayerA"]["Name"], 
+                        replayData["PlayerB"]["Name"], None, None, 
+                        replayData["PlayerA"]["Algorithm"],
+                        replayData["PlayerB"]["Algorithm"], replayData["Moves"],
+                        replayData["Winner"])
         root.quit()
 
     for eachPlayer in range(2):
         playerNum = eachPlayer + 1
-        
+
         #player 1/2 header
         tk.Label(root, text=f"Player {playerNum}", font=("Arial", 12, "bold")).pack(pady=(10, 5))
-        
+
         #name input field
         playerName = tk.Entry(root)
         playerName.insert(0, f"Name{playerNum}")
         playerName.pack(pady=5)
-        
+
         #Type dropdown
         playerType = ttk.Combobox(root, values=["Human", "Agent"], state="readonly")
         playerType.set("Human")
         playerType.pack(pady=5)
 
         #algo dropdown
-        # algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
-        # algorithm.set("alphabeta")
-        # algorithm.pack(pady=5)
+        #algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
+        #algorithm.set("alphabeta")
+        #algorithm.pack(pady=5)
 
         if playerType != "Human":
             algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
             algorithm.set("alphabeta")
             algorithm.pack(pady=5)
             #stores widget data to be got later
-            players[playerNum] = { "type": playerType, "name": playerName, "algorithm": algorithm}   
+            players[playerNum] = { "type": playerType, "name": playerName, "algorithm": algorithm} 
         else:
             #stores widget data to be got later
-            players[playerNum] = { "type": playerType, "name": playerName, "algorithm": None} 
-        
+            players[playerNum] = {"type": playerType, "name": playerName, "algorithm": None}
+
     tk.Label(root, text="Board Generation", font=("Arial", 12, "bold")).pack(pady=(10, 5))
-    
+
     #map dropdown
     generation = ttk.Combobox(root, values=["Map A", "Map B", "Full Map", "Noise"], state="readonly")
     generation.set("Map A")
     generation.pack(pady=5)
-    
     tk.Button(root, text="Start Game", command=retrieveSetup).pack(pady=20)
-
     tk.Button(root, text="Upload Replay", command=lambda: handleReplayInput(retrieveSetup)).pack(pady=10)
-        
+
     root.mainloop()
     return setupData
 
 
-# =============================================================================
+# %% ==========================================================================
 # def play(state, agentA, agentB):
 #     game = Game(state, agentA, agentB)
 #     return game.match()
-# =============================================================================
+# %% ==========================================================================
 
-# #play function as defined in spec using GUI
+
+# !!!!! TEST THIS #play function as defined in spec using GUI
 def play(state, agentA, agentB):
     global root, game, playerALabel, playerBLabel, turnLabel, resultLabel, moveTimer
 
     root = tk.Tk()
     root.title("Hinger")
-    root.geometry("600x700")
+    if isReplay:
+        root.geometry("1100x700")
+    else:
+        root.geometry("600x700")
     #gui settings
-    tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=10) #!!!standardise settings
+    tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=10)
 
     playerALabel = tk.Label(root, font=("Arial", 14, "bold"))
     playerALabel.pack()
@@ -719,6 +995,7 @@ def play(state, agentA, agentB):
 
     return result
 
+
 def destroyWindow(event=None, closeWindow=False):
     global setupCancelled, gameCancelled
 
@@ -733,7 +1010,7 @@ def destroyWindow(event=None, closeWindow=False):
         moveVar.set("Z")
     else:
         root.quit()
-    
+
 
 def setupAndPlay():
     global root, playerALabel, playerBLabel, resultLabel, turnLabel, game, setupCancelled, moveTimer, moveUi
@@ -741,88 +1018,92 @@ def setupAndPlay():
     if __name__ == "__main__":
 
         setupCancelled = False
-    
+
         root = tk.Tk()
         root.title("Hinger")
         root.geometry("600x700")
         moveTimer = tk.StringVar(root, value=countdown)
         moveUi = tk.StringVar(root, value=moveCount)
         root.bind("<Escape>", destroyWindow)
-        # Ends whole process if x button pressed
+        #ends whole process if x button pressed
         root.protocol("WM_DELETE_WINDOW", lambda: destroyWindow(closeWindow=True))
         setupData = playSetup(root)
 
         if setupCancelled:
             return
-    
+
         if setupData is not None:
             state, nameA, nameB, agentA, agentB, modeA, modeB, moves, winner = setupData
-    
+
             #remove setup screen
             for widget in root.winfo_children():
                 widget.destroy()
-    
+
+            #Configure replay/game window
+            if isReplay:
+                root.geometry("1200x750")
+            else:
+                root.geometry("600x700")
+
+            root.update_idletasks()
+
             root.title("Hinger")
-    
+
             #player information
-            tk.Label(root, text="HINGER", font=("Arial", 28, "bold")).pack(pady=10) #!!!standardise settings
+            tk.Label(root, text="HINGER", font=("Arial", 24, "bold")).pack(pady=(5, 2))
 
             timer = tk.Label(root, textvariable=moveTimer, font=("Arial", 28, "bold"))
-            timer.place(x=500, y=70)
+            headerFrame = tk.Frame(root)
+            headerFrame.pack(fill="x", padx=20, pady=10)
 
-            totalMoves = tk.Label(root, text="Turn:", font=("Arial", 28, "bold"))
-            totalMoves.place(x=40, y=70)
-            moveCounter = tk.Label(root, textvariable=moveUi, font=("Arial", 28, "bold"))
-            moveCounter.place(x=140, y=70)
+            totalMoves = tk.Label(headerFrame, text="Turn:", font=("Arial", 18, "bold"))
+            totalMoves.pack(side="left")
+
+            moveCounter = tk.Label(headerFrame, textvariable=moveUi, font=("Arial", 18, "bold"))
+            moveCounter.pack(side="left", padx=5)
+
+            timer = tk.Label(headerFrame, textvariable=moveTimer, font=("Arial", 18, "bold"))
+            timer.pack(side="right")
 
             playerALabel = tk.Label(root, font=("Arial", 14, "bold"))
-            playerALabel.pack()
-    
+            playerALabel.pack(pady=1)
+
             playerBLabel = tk.Label(root, font=("Arial", 14, "bold"))
-            playerBLabel.pack()
-    
+            playerBLabel.pack(pady=1)
+
             turnLabel = tk.Label(root, font=("Arial", 14))
-            turnLabel.pack(pady=10)
-    
+            turnLabel.pack(pady=(3, 5))
+
             resultLabel = tk.Label(root, font=("Arial", 18, "bold"), fg="green")
-            resultLabel.pack(pady=10)
-    
+            resultLabel.pack(pady=(3, 5))
+
             #create game
             game = Game(state, nameA, nameB, agentA, agentB, modeA, modeB, moves, winner)
-    
+
             #create board once
             stateGUI(state)
-    
+
             updateScores(game)
             updateTurn(game.playerA)
-    
+
             if moves is not None:
-                game.playReplay()
+                game.replayInit()
             else:
                 game.match()
 
-            #keeps window open 
+            #keeps window open
             root.mainloop()
-    
+
         else:
             root.destroy()
 
 
+# %% ==========================================================================
 
+#!!! pressing esc on setup crashes
 
+# test cases #!!! Add more test cases
 
-# =============================================================================
-
-# =============================================================================
-# #single game
-# if __name__ == "__main__":
-#     setupAndPlay()
-# =============================================================================
-
-
-
-
-#test cases #!!! Add more test cases
 def test1():
     state = State([1,1,0,0,1,
                    1,0,0,0,0,
@@ -832,7 +1113,8 @@ def test1():
     agentA = Agent(["minimax", "alphabeta", "montecarlo"])
     agentB = Agent(["minimax", "alphabeta", "montecarlo"])
     print(f"\n\n\nThis is the result of test1: \n{play(state, agentA, agentB)}\n\n\n")
-    
+
+
 def test2():
       state = State([1,1,0,1,1,
                      1,1,0,1,0,
@@ -842,10 +1124,11 @@ def test2():
       agentA = None
       agentB = None
       print(f"\n\n\nThis is the result of test2: \n{play(state, agentA, agentB)}\n\n\n")
-  
-
+      
+def testing():
+    test1()
+    test2()
 
 if __name__ == "__main__":
     setupAndPlay()
-    #test1()
-    #test2()
+    #testing()

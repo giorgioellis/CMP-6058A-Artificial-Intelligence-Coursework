@@ -9,6 +9,9 @@ Includes a K-Nearest Neighbors (KNN) classifier for Task 2 Q7
 @author: B08 (100434892, 100477992, 100476304, 100432669)
 @date:   22/11/2026
 
+@contributions:
+- 100434892: Created the full functionality of the knn.py script, including implementing the KNN algorithm and distance metrics.
+
 """
 
 import math
