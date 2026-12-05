@@ -261,6 +261,8 @@ def aslModelPrediction():
     return predicted
 
 def processASLInput(dirPath):
+    letter = None
+
     try:
         # with open("handLandmarker.py") as f:
         #     exec(f.read())
