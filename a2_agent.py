@@ -7,12 +7,12 @@ Coursework 001 for: CMP-6058A Artificial Intelligence
 Includes an Agent class for Task 1 Q2
 
 @author: B08 (100434892, 100477992, 100476304, 100432669)
-@date:   17/11/2026
+@date:   2/12/2026
 
 @contributions:
 - 100434892: Created the initial a2_agent.py script, implementing the minimax algorithm through the minimax and getMoveMinimax functions, as well as getDifference and relevant testing cases.
 - 100432669: Implemented the Monte Carlo algorithm and all the functions inside of the MonteCarloNode class as well as Monte Carlo test cases.
-- 100477992: Implemented the alphabeta algorithm through the alphabeta and getMoveAlphabeta functions, as well as relevant testing cases.
+- 100477992: Implemented the alphabeta algorithm through the alphabeta and getMoveAlphabeta functions with depth limiter functionality included, as well as relevant testing cases.
 
 """
 
@@ -125,14 +125,14 @@ class Agent:
             return None
 
     def getDifference(self, originalGrid, newGrid):
-                """
-                Get the index of the cell that changed between the original and new grids.
-                """
-                diffs = []
-                for a,b in zip(originalGrid, newGrid):
-                    diffs.append(a - b)
-    
-                return diffs.index(1) if 1 in diffs else None
+        """
+        Get the index of the cell that changed between the original and new grids.
+        """
+        diffs = []
+        for a,b in zip(originalGrid, newGrid):
+            diffs.append(a - b)
+
+        return diffs.index(1) if 1 in diffs else None
 
     def alphabeta(self, state, maxScore, minScore, maximisingPlayer, alpha, beta, depthLimit):
         """
@@ -147,8 +147,6 @@ class Agent:
 
         # Maximising Player (AI)
         if maximisingPlayer:
-            #alpha = float('-inf')
-
             for move in state.successors():
                 # Calculate MAX's new score based on the move made and potential hinger bonus
                 isHinger = move.numRegions() > state.numRegions()
@@ -159,14 +157,13 @@ class Agent:
                 # Update MAX's score based on the move made
                 score = self.alphabeta(move, newMaxScore, minScore, False, alpha, beta, depthLimit-1)
                 if score >= beta:
-                    print("alpha: " + str(score) + " >= beta: " + str(beta) + ", so branch is pruned") #TEMP
+                    #PRINT for testing
+                    # print("alpha: " + str(score) + " >= beta: " + str(beta) + ", so branch is pruned")
                     return score
                 alpha = max(score, alpha)
             return alpha
         # Minimising Player (Human)
         else:
-            #beta = float('inf')
-
             for move in state.successors():
                 # Calculate MIN's move cost and hinger bonus
                 isHinger = move.numRegions() > state.numRegions()
@@ -177,7 +174,8 @@ class Agent:
                 # Update MIN's score based on the move made
                 score = self.alphabeta(move, maxScore, newMinScore, True, alpha, beta, depthLimit-1)
                 if score <= alpha:
-                    print("alpha: " + str(alpha) + " >= beta: " + str(score) + ", so branch is pruned") #TEMP
+                    #PRINT for testing
+                    # print("alpha: " + str(alpha) + " >= beta: " + str(score) + ", so branch is pruned")
                     return score
                 beta = min(score, beta)
             return beta
@@ -198,10 +196,10 @@ class Agent:
         for move in moves:
             activeCells += 1
 
-        if (activeCells > 20 and activeCells <= 25): depthLimit = 3 #25-21
-        elif (activeCells > 15 and activeCells <= 20): depthLimit = 4 #20-16
-        elif (activeCells > 5 and activeCells <= 10): depthLimit = 6 #10-6
-        elif (activeCells > 0 and activeCells <= 5): depthLimit = 7 #5-1
+        if (activeCells > 20 and activeCells <= 25): depthLimit = 3
+        elif (activeCells > 15 and activeCells <= 20): depthLimit = 4
+        elif (activeCells > 5 and activeCells <= 10): depthLimit = 6
+        elif (activeCells > 0 and activeCells <= 5): depthLimit = 7
 
         bestMove = None
 
@@ -251,8 +249,9 @@ class Agent:
   
     def getMoveMonteCarlo(self, state, p1Score, p2Score, currentPlayer):
         """
-        Returns the next best move using MCTS
-        simulations determines the number of passes the algorithm will perform to determine which move is best (minimum >= 1000)
+        Returns the next best move using MCTS.
+        Simulations var determines the number of passes the algorithm will perform to determine
+        which move is best (minimum >= 1000).
         """
         simulations = 10000
         nodes = []
@@ -272,14 +271,17 @@ class Agent:
             
     def monteCarlo(self, state, p1Score, p2Score, currentPlayer, nodes):
         """
-        Uses the 4 stages of the Monte Carlo Tree Search algorithm to estimate the next best move from the given state
-        It uses the Upper Confidence Bound for Trees (UCT) formula to select which node is the most appropriate to investigate on each simulation
-        Random rollouts are used during simulation to estimate the outcome of the given move without needing to generate the entire tree for that path
-        Backpropegation is used to ensure the algorithm learns from the previous simulations and updates the amount of times it was visited along with it's reward value
+        Uses the 4 stages of the Monte Carlo Tree Search algorithm to estimate
+        the next best move from the given state.
+        It uses the Upper Confidence Bound for Trees (UCT) formula to select
+        which node is the most appropriate to investigate on each simulation.
+        Random rollouts are used during simulation to estimate the outcome of
+        the given move without needing to generate the entire tree for that path.
+        Backpropegation is used to ensure the algorithm learns from the previous simulations and
+        updates the amount of times it was visited along with it's reward value.
         """
         nodeOfInterest = None
         
-     
         if len(nodes) == 0:
             root = Agent.MonteCarloNode(state, currentPlayer, p1Score, p2Score, None)
             nodes.append(root)
@@ -312,8 +314,9 @@ class Agent:
     
     def monteCarloSelect(self, root):
         """
-        Returns the most promising node in the existing search tree to explore further. The selection method starts at the root node (which represents the current game state)
-        and works it's way down the tree based on the UCT value of the node
+        Returns the most promising node in the existing search tree to explore further.
+        The selection method starts at the root node (which represents the current game state)
+        and works it's way down the tree based on the UCT value of the node.
         UCT is calculated based on 2 factors: 
             Exploitation: How well the node has performed across previous simulations (reward)
             Exploration: How often the node has been visited across previous simulations (higher weighting towards underexplored nodes)    
@@ -346,9 +349,11 @@ class Agent:
     
     def monteCarloExpand(self, node):
         """
-        Returns an unexplored node to be added to the tree. After Selection finds a node with unexplored moves, Expansion will choose
-        one of the unexplored nodes, creates a new child node for it and adds it to the tree structure
-        The new child node will have the opposite currentPlayer value to represent alternating moves in the simulation
+        Returns an unexplored node to be added to the tree. After Selection finds a node with unexplored moves,
+        Expansion will choose one of the unexplored nodes, creates a new child node for it and adds it
+        to the tree structure.
+        The new child node will have the opposite currentPlayer value to represent
+        alternating moves in the simulation.
         """
         if len(node.unexploredMoves) > 0:
             newState = node.unexploredMoves.pop()
@@ -377,9 +382,12 @@ class Agent:
     
     def monteCarloSimulate(self, state, p1Score, p2Score, currentPlayer):
         """
-        Returns the score value for both players using the node from selection/expansion to estimate how promising the move would be
-        From the given node a game is simulated until completion where each subsequent move is selected at random
-        The final scores from the simulation are returned to be used in updating the reward value of the given node
+        Returns the score value for both players using the node from selection/expansion
+        to estimate how promising the move would be.
+        From the given node a game is simulated until completion where each
+        subsequent move is selected at random.
+        The final scores from the simulation are returned to be used in
+        updating the reward value of the given node.
         """
         simulation = state
         p1 = p1Score
@@ -410,8 +418,9 @@ class Agent:
     
     def monteCarloBackPropegation(self, node, reward):
         """
-        Updates the nodes in the search tree using the results of the simultation
-        Increases the number of visits and updates reward value for the specified node and each node above it in the tree
+        Updates the nodes in the search tree using the results of the simulation.
+        Increases the number of visits and updates reward value for the specified node
+        and each node above it in the tree.
         """
         parent = node
         while parent:
@@ -445,7 +454,6 @@ class Agent:
         # Test str method
         agent = Agent(["minimax", "alphabeta", "montecarlo"])
         print(agent)
-
 
         # Test lack of modes (should raise exception)
         try:
@@ -539,7 +547,7 @@ class Agent:
         #--- ALPHABETA TEST-CASE 1 --- 4 moves left
         """
         Test alphabeta function on move scenario four moves from game end, with four active cells left in grid (2 initial regions), and mixed starting players (MAX and MIN).
-        Should return ___.
+        Should return 98/-98 respectively.
         """
         testStateFourMovesHinger = State([
                            0,0,0,0,0,

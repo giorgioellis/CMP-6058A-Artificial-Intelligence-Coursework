@@ -6,14 +6,16 @@ Coursework 001 for: CMP-6058A Artificial Intelligence
 Includes the advanced game class for Task 2 Q9
 
 @author: B08 (100434892, 100477992, 100476304, 100432669)
-@date:   24/11/2026
+@date:   2/12/2026
 
 @contributions:
 - 100432669: Created the functionality of the a3_advGame.py script based on the inital work done by 100476304, this includes
              Extra Features: Turn timer, Turn tracker, Noise map feature for randomly generated maps, Logging games into JSON file, Uploading JSON files of HINGER games and base replay system, sound effects using winsound
              Implemented the foundations for ASL hand image input including adding the button to upload hand images from file explorer, error and confirmation popups and handling/processing the move after successful hand input.
 - 100476304: Extended the replay system to include clock recording, display move log inside replay screen and step through feature to go turn by turn through a replay.
-- 100477992: Updated ASL hand input initially created by 100432669 to load the best hand detection model to predict a letter input to the game.
+- 100477992: Fully implemented ASL hand detection integration based off the file input GUI code by 100432669, including exception handling of files,
+             file copying and deletion, utilisation of MediaPipe annotation via an adapted form of handLandmarker.py, loading in of the best hand detection classifier model,
+             and integration with 100434892's preprocessing/cleaning/feature engineering/kNN code to correctly predict a letter based on the input of an unseen image file uploaded to make moves within the Hinger gameplay.
 
 """
 
@@ -30,28 +32,20 @@ import json
 import datetime
 from copy import copy
 import time
-#from handLandmarker import subfolders
 import handLandmarker
 #model-related imports
-# from sklearn.model_selection import train_test_split, StratifiedKFold
-# from sklearn.tree import DecisionTreeClassifier
-# from sklearn.ensemble import RandomForestClassifier
 from knn import getKNN
 from handCleaningPreprocessingFeatureEngineering.main import (featureColumns, originalFeatureColumns)
 from handCleaningPreprocessingFeatureEngineering.clean import cleanOne
-# from handCleaningPreprocessingFeatureEngineering.analysis import (plotClassDistribution, plotFeatureRangeOfValues, analyseFeatureStatistics)
 from handCleaningPreprocessingFeatureEngineering.preprocess import preprocess
 from handCleaningPreprocessingFeatureEngineering.featureEngineer import featureEngineer
-# import numpy as np
-# import matplotlib.pyplot as plt
 import pandas as pd
-
 import pickle
 from copy import copy
 import time  #!!! can likely make redundant though using tkinter
 
 #### LEAVE COMMENTED IF NOT ON WINDOWS
-#import winsound
+import winsound
 
 from a1_state import State
 from a2_agent import Agent

@@ -28,19 +28,12 @@ from copy import copy
 import time  #!!! can likely make redundant though using tkinter
 
 #### LEAVE COMMENTED IF NOT ON WINDOWS
-#import winsound
+import winsound
 
 from a1_state import State
 from a2_agent import Agent
 
 """
-TODO:
-- check subdir "models" contains a pickle file and unserialise it
-- recheck for the loaded/unserialised file each go of the gameplay loop
-- store recorded unseen set of demo alphabet imgs
-- 
-- get_move() modified to process a stored test image
-- leave space for a function to process a live camera stream
 
 """
 
@@ -152,11 +145,12 @@ def stateGUI(state):
 # %% Audio Functions ==========================================================
 #### LEAVE COMMENTED IF NOT ON WINDOWS
 #plays the specified sound
-# def playSound(sound):
-#     if sound == "move":
-#         winsound.PlaySound("Sound_Effects/Move.wav", winsound.SND_FILENAME | winsound.SND_ASYNC)
-#     if sound == "victory":
-#         winsound.PlaySound("Sound_Effects/Victory.wav", winsound.SND_FILENAME | winsound.SND_ASYNC)
+def playSound(sound):
+    if sound == "move":
+        winsound.PlaySound("Sound_Effects/Move.wav", winsound.SND_FILENAME | winsound.SND_ASYNC)
+    if sound == "victory":
+        winsound.PlaySound("Sound_Effects/Victory.wav", winsound.SND_FILENAME | winsound.SND_ASYNC)
+
 
 # %% GUI Helper Functions =====================================================
         
@@ -421,10 +415,10 @@ class Game:
         self.replayPlayButton = None
 
     # %% Game Match Functions =================================================
-    #Logic behind actually makeing a move that affects the board and gets saved to moveHistory
+    #Logic behind actually making a move that affects the board and gets saved to moveHistory
     def makeMove(self, currPlayer, move, turnTime):
         #### LEAVE COMMENTED IF NOT ON WINDOWS
-        #playSound("move")
+        playSound("move")
         moveInt = ord(move) - 65  #captial letter as input; converted A=65
         cost = len(self.state.checkActiveNeighbours(moveInt))
         regionsBefore = self.state.numRegions()
@@ -471,7 +465,7 @@ class Game:
             move = currPlayer.getMove(self.state)
             turnTime = time.time() - turnTime
 
-            #Forfeits the game if either conditions are met and current player is a human
+            #Forfiets the game if either conditions are met and current player is a human
             if gameCancelled:
                 winner, winnerScore = reverseWinner(currPlayer)
                 break
@@ -538,7 +532,7 @@ class Game:
         else:
             resultLabel.config(text=f"The winner is {winner}!")
             #### LEAVE COMMENTED IF NOT ON WINDOWS
-            #playSound("victory")
+            playSound("victory")
         turnLabel.config(text="GAME OVER")
     
         #disable board after game over but dont delete

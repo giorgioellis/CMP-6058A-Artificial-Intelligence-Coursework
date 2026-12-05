@@ -7,10 +7,11 @@ Coursework 001 for: CMP-6058A Artificial Intelligence
 Includes a Hand Landmark data cleaner for Task 2 Q6
 
 @author: B08 (100434892, 100477992, 100476304, 100432669)
-@date:   18/11/2026
+@date:   1/12/2026
 
 @contributions:
 - 100434892: Created the full functionality of the clean.py script, including implementing functions to clean the dataset by identifying and removing noise, outliers, duplicates, and invalid class labels.
+- 100477992: Simply modified the clean function to work on a single landmarked photo
 
 """
 
@@ -143,7 +144,7 @@ def clean(combinedDF, landmarkDirs, featureColumns):
 
 def cleanOne(df, landmarkDir, featureColumns):
     """
-    Modification of 'clean' function for a single dataset.
+    Modification of 'clean' function for a single photo's dataframe.
     """
 
     cleanedDF = df.copy()
@@ -161,7 +162,6 @@ def cleanOne(df, landmarkDir, featureColumns):
         print(f"Removed {len(duplicateImages)} duplicate image names from the dataset.\n")
     else:
         print("No duplicate image names found (PASS)\n")
-
 
     """
     Feature value checks (null, all-zero (noise), invalid values (outliers))
