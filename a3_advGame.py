@@ -220,10 +220,11 @@ def handleASLInput():
     except Exception as e:
         print(f"Unknown exception has occurred: {e}")
 
-    if not processASLInput(uploadPath):
+    letter = processASLInput(uploadPath) #calls functions to run landmarker then model classifier on the image in this folder
+
+    if not letter:
         messagebox.showerror(title="Failed To Process", message="Error: Processing of uploaded file failed. Try again.")
         return
-    letter = processASLInput(uploadPath) #calls functions to run landmarker then model classifier on the image in this folder
     
     confirmInput = messagebox.askquestion(title="Confirm Input", message="MediaPipe has detected your ASL input as: " + letter + " Do you wish to submit " + letter + " as your move?")
     if confirmInput == "yes":
