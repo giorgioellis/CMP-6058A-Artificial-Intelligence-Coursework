@@ -209,5 +209,5 @@ def main():
 
     print(f"Number of images with no hand detected: {noHandCount}")
 
-if __name__ == "main":
+if __name__ == "__main__":
     main()

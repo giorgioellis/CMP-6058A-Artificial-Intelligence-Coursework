@@ -18,7 +18,7 @@ import numpy as np
 
 def translateLandmarks(cleanedDF):
     """
-    Translates landmarks (transformation) relative to common reference point (WRIST - landmark 0), so hand pose recognition is independent of hand position or size.
+    Translates landmarks (transformation) relative to common reference point (WRIST - landmark 0), so hand pose recognition is independent of hand position.
     Returns transformed dataframe containing translated coordinates.
     """
 

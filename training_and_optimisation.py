@@ -59,25 +59,25 @@ def doKNNCrossValidation(xTrain, yTrain, k, distanceMetric):
     """
     # Split original dataset into 5 folds, while maintaining same proportion of each class in each fold. Shuffle to avoid bias.
     # Visualisation:
-    # Fold 1: Test Train Train Train Train
-    # Fold 2: Train Test Train Train Train
-    # Fold 3: Train Train Test Train Train
-    # Fold 4: Train Train Train Test Train
-    # Fold 5: Train Train Train Train Test
+    # Fold 1: Validation Train Train Train Train
+    # Fold 2: Train Validation Train Train Train
+    # Fold 3: Train Train Validation Train Train
+    # Fold 4: Train Train Train Validation Train
+    # Fold 5: Train Train Train Train Validation
     skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=45)
     dataSplits = skf.split(xTrain, yTrain) # Iterator to produce different index arrays of train/validation splits using the training data. xTrain is feature data, yTrain is the corresponding labels.
 
     finalConfusionMatrix = np.zeros((26, 26)) # blank confusion matrix, 26x26 for letters A-Z
 
     # Iterate through each fold, training and testing the KNN classifier on the respective training and testing sets, and updating the final confusion matrix with the results from each fold
-    for fold, (trainingIndexes, testingIndexes) in enumerate(dataSplits):
+    for fold, (trainingIndexes, validationIndexes) in enumerate(dataSplits):
         # Extract training features and corresponding labels (using advanced NumPy indexing).
         xTrainFold = xTrain[trainingIndexes]
         yTrainFold = yTrain[trainingIndexes]
 
         # Extract validation features and corresponding labels (using advanced NumPy indexing).
-        xValidationFold = xTrain[testingIndexes]
-        yValidationFold = yTrain[testingIndexes]
+        xValidationFold = xTrain[validationIndexes]
+        yValidationFold = yTrain[validationIndexes]
 
         # Perform the fold
         confusionMatrix = doKNNFold(xTrainFold, yTrainFold, xValidationFold, yValidationFold, k, distanceMetric)
@@ -178,25 +178,25 @@ def doClassifierCrossValidation(xTrain, yTrain, classifier):
 
     # Split original dataset into 5 folds, while maintaining same proportion of each class in each fold. Shuffle to avoid bias.
     # Visualisation:
-    # Fold 1: Test Train Train Train Train
-    # Fold 2: Train Test Train Train Train
-    # Fold 3: Train Train Test Train Train
-    # Fold 4: Train Train Train Test Train
-    # Fold 5: Train Train Train Train Test
+    # Fold 1: Validation Train Train Train Train
+    # Fold 2: Train Validation Train Train Train
+    # Fold 3: Train Train Validation Train Train
+    # Fold 4: Train Train Train Validation Train
+    # Fold 5: Train Train Train Train Validation
     skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=45)
     dataSplits = skf.split(xTrain, yTrain) # Iterator to produce different index arrays of train/validation splits using the training data. xTrain is feature data, yTrain is the corresponding labels.
 
     finalConfusionMatrix = np.zeros((26, 26)) # blank confusion matrix, 26x26 for letters A-Z
 
     # Iterate through each fold, training and testing the Decision Tree classifier on the respective training and testing sets, and updating the final confusion matrix with the results from each fold
-    for fold, (trainingIndexes, testingIndexes) in enumerate(dataSplits):
+    for fold, (trainingIndexes, validationIndexes) in enumerate(dataSplits):
         # Extract training features and corresponding labels (using advanced NumPy indexing).
         xTrainFold = xTrain[trainingIndexes]
         yTrainFold = yTrain[trainingIndexes]
 
         # Extract validation features and corresponding labels (using advanced NumPy indexing).
-        xValidationFold = xTrain[testingIndexes]
-        yValidationFold = yTrain[testingIndexes]
+        xValidationFold = xTrain[validationIndexes]
+        yValidationFold = yTrain[validationIndexes]
 
         # Perform the fold
         classifier.fit(xTrainFold, yTrainFold) # Train classifier on training dataset (reinitialises the model for each fold)
