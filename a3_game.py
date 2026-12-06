@@ -25,7 +25,7 @@ import random
 import json
 import datetime
 from copy import copy
-import time  #!!! can likely make redundant though using tkinter
+import time
 
 #### LEAVE COMMENTED IF NOT ON WINDOWS
 import winsound
@@ -55,7 +55,7 @@ timerID = None
 countdown = "30"  # option to change this in setup
 moveUi = None
 moveCount = "0"
-replayLogFrame = None  #!!! this is scuffed
+replayLogFrame = None
 
 # %% GUI SETUP ================================================================
 
@@ -190,7 +190,6 @@ def updateScores(game):
 def updateTurn(player):
     turnLabel.config(text=f"{player.name}'s turn")
 
-#!!!!!
 def updateMoveCount():
     global moveCount, moveUi
     moveCount = int(moveUi.get()) + 1
@@ -221,7 +220,6 @@ def resetTimer():
     timerID = root.after(1000, updateTimer)
     
 #resets the timer for per player times
-#!!! needs implimentation
 
 #Stops the timer after a move is made while the gui updates
 def stopTimer():
@@ -244,7 +242,6 @@ def saveReplay(playerA, playerB, winner, moveHistory, map):
         "PlayerB": {"Name": playerB.name, "Type": playerB.type,
                     "Algorithm": playerB.mode, "Score": playerB.score},
                     "Winner": winner, "Map": map, "Moves": []}
-        #!!! Clock type or something like that here, [P ,30], permove 30s, [A, 60], absolute 1m
     
     #saves each turn using the move history list
     for turn, move in enumerate(moveHistory):
@@ -323,12 +320,10 @@ def updateReplayLog(replayLogFrame, moveHistory, currentMove):
         tk.Label(replayLogFrame, text=header, font=("Arial", 10, "bold"),
             bg="#333333", fg="white", padx=5, pady=5).grid(
                                                 row=0, column=col, sticky="ew")
-                                        #sticky East West streches horizontally
 
     #displays the info from moveHistory
     for index, move in enumerate(moveHistory):
         moveValue = move["Move"]
-        # !!!!! determine the move's rating/eval, this could be done with ab/minimax
         if moveValue == "TIMEOUT":
             Rating = "Timeout"
         elif "INVALID" in moveValue:
@@ -340,7 +335,6 @@ def updateReplayLog(replayLogFrame, moveHistory, currentMove):
         values = [move["TurnNumber"] + 1, move["Player"], moveValue, clock,
             move["Score"], Rating]
 
-        #!!!!! Hilights the current move  Could adjust flash grid for this...
         if "INVALID" in moveValue:
             bg = "#FADBD8"
         elif moveValue == "TIMEOUT":
@@ -391,7 +385,7 @@ class Player:
         print("Agent is thinking")
         move = self.agent.next_move(state, self.mode)
         delay = tk.IntVar(root)
-        root.after(1000, lambda: delay.set(1)) #!!! may want to toggle off batch agent v agent testing
+        root.after(1000, lambda: delay.set(1))
         root.wait_variable(delay)
         return move
 
@@ -430,7 +424,6 @@ class Game:
             currPlayer.score += 100
         
         #appends to the moveHistory at time the move is made, for saving
-        #!!! could add clock settings for per turn and absolute player timers like chess
         self.moveHistory.append({"Name": currPlayer.name,
                                  "Move": move,
                                  "Score": currPlayer.score,
@@ -459,13 +452,13 @@ class Game:
             return winner, winnerScore
 
         #loop while game is running
-        while not gameOver:  #Might want to check while not outoftime aswell
+        while not gameOver:  #Might want to check while not outoftime as well
             #gets the move the agent wants to make
             turnTime = time.time()
             move = currPlayer.getMove(self.state)
             turnTime = time.time() - turnTime
 
-            #Forfiets the game if either conditions are met and current player is a human
+            #Forfeits the game if either conditions are met and current player is a human
             if gameCancelled:
                 winner, winnerScore = reverseWinner(currPlayer)
                 break
@@ -513,7 +506,7 @@ class Game:
             updateTurn(currPlayer)
         #Game loop has terminated
 
-        #determines the winner, if not already set ie by an invalid move/forfit
+        #determines the winner, if not already set ie by an invalid move/forfeit
         if winner == None:
             if self.playerA.score > self.playerB.score:
                 winner = self.playerA.name
@@ -564,12 +557,12 @@ class Game:
         if not self.replayPlaying:
             return
         nextIndex = self.replayIndex + 1 #finds said next move
-        if nextIndex >= len(self.replayMoves):#returns if no next move
+        if nextIndex >= len(self.replayMoves): #returns if no next move
             self.replayPause()
             return
         #delays converting the seconds in json to miliseconds for tkinter
         clock = self.replayMoves[nextIndex]["Clock"]
-        delayLength = max(250, int(float(clock) * 1000)) #!!! could change this to be flat
+        delayLength = max(250, int(float(clock) * 1000))
         self.replayAfterId = root.after(delayLength, self.replayExecuteScheduled)        
 
     #pauses automatic playback
@@ -648,7 +641,7 @@ class Game:
             flashGrid(move.replace(" INVALID", ""), "red", reset=False)
         elif move != "TIMEOUT":
             flashGrid(move, reset=False)
-        self.replayIndex = nextIndex #updates teh index, moveUi, log and scores
+        self.replayIndex = nextIndex #updates the index, moveUi, log and scores
         moveUi.set(nextIndex + 1)
         updateScores(self)
         updateReplayLog(replayLogFrame, self.replayMoves, self.replayIndex)
@@ -659,7 +652,7 @@ class Game:
             self.replayEndEvent()
     
     #Fakes going back a move by reloading the state and moving forwards
-    def replayPreviousMove(self): # !!! does not show correct grid flahs and have to hit prev twice
+    def replayPreviousMove(self):
         self.replayPause()
         #finds prior move without trying to find move -2,
         targetIndex = max(-1, self.replayIndex - 1)
@@ -686,28 +679,35 @@ class Game:
 # %% Gameplay Setup ===========================================================
 
 # board generation
-def initState(method="Map A"):
-    state = State([1,1,0,0,1, #!!! Tmp, impliment better board options 
+def initState(method="Map A - Tutorial"):
+    state = State([1,1,0,0,1,
                    1,1,0,0,0,
                    0,0,1,1,1,
                    0,0,0,1,1,
                    0,0,0,0,1])
 
-    if method =="Map B":
+    if method =="Map B - A Few Hingers":
         state = State([1,1,0,1,1,
                        1,1,0,0,0,
                        1,0,1,1,1,
                        0,1,0,1,0,
                        1,1,0,1,1])
 
-    if method =="Full Map":
+    if method =="Map C - Hinger Mania":
+            state = State([1,0,1,1,1,
+                           1,1,0,1,0,
+                           1,0,1,1,1,
+                           0,1,0,1,0,
+                           1,0,1,0,1])
+
+    if method =="Full Map - Dev Testing":
         state = State([1,1,1,1,1,
                        1,1,1,1,1,
                        1,1,1,1,1,
                        1,1,1,1,1,
                        1,1,1,1,1])
         
-    if method == "Noise":
+    if method == "Noise - Randomised":
         noiseMap = []
         cells = 25
         minimumActiveCells = random.randint(8, 25)
@@ -775,11 +775,6 @@ def playSetup(root):
         playerType.set("Human")
         playerType.pack(pady=5)
 
-        #algo dropdown
-        #algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
-        #algorithm.set("alphabeta")
-        #algorithm.pack(pady=5)
-
         if playerType != "Human":
             algorithm = ttk.Combobox(root, values=["alphabeta", "minimax", "montecarlo"], state="readonly")
             algorithm.set("alphabeta")
@@ -809,8 +804,6 @@ def playSetup(root):
 #     return game.match()
 # %% ==========================================================================
 
-
-# !!!!! TEST THIS #play function as defined in spec using GUI
 def play(state, agentA, agentB):
     global root, game, playerALabel, playerBLabel, turnLabel, resultLabel, moveTimer
 
@@ -956,10 +949,6 @@ def setupAndPlay():
 
 # %% ==========================================================================
 
-#!!! pressing esc on setup crashes
-
-# test cases #!!! Add more test cases
-
 def test1():
     state = State([1,1,0,0,1,
                    1,0,0,0,0,
@@ -987,4 +976,3 @@ def testing():
 
 if __name__ == "__main__":
     setupAndPlay()
-    #testing()
