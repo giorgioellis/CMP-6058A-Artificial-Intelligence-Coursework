@@ -481,7 +481,7 @@ class Game:
                
             
             except Exception: #nolonger need the e for debugging
-                print("Invalid move; the current player losses\n")
+                print("Invalid move; the current player loses\n")
                 self.moveHistory.append({"Name": currPlayer.name,
                                          "Move": str(move) + " INVALID",
                                          "Score": currPlayer.score,
