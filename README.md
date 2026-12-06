@@ -33,3 +33,11 @@ python a3_game.py
 ```
 python a3_advGame.py
 ```
+
+8. If running advanced Hinger game (with ASL input) via the command No. 7 above, there are pre-made input images for testing the gameplay in the following directory:
+```
+/Hands/advGame_ASL_Input
+```
+Similarly, go to "/Hands/advGame_ASL_Input/Incorrect Mappings.txt" to see which images in this set to avoid if you want only correct mappings, as we have pre-tested and found the image names written in this text file to map to incorrect letters, which is normal and expected to happen in any prediction algorithm to some extent.
+
+9. To view plots as requested in the brief in more detail, visit the plots folder in the root directory, excluding the "/kNN/Historic Data (Experimentation)" folder as this was solely for testing the difference in kNN performance between using only the original 63 features, against using additional features such as joint angles or without joint angles.
