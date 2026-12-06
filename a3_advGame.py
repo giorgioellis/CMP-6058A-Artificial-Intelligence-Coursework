@@ -797,35 +797,35 @@ class Game:
 # %% Gameplay Setup ===========================================================
 
 # board generation
-def initState(method="Map A"):
+def initState(method="Map A"): #Tutorial
     state = State([1,1,0,0,1, 
                    1,1,0,0,0,
                    0,0,1,1,1,
                    0,0,0,1,1,
                    0,0,0,0,1])
 
-    if method =="Map B":
+    if method =="Map B": #A Few Hinger
         state = State([1,1,0,1,1,
                        1,1,0,0,0,
                        1,0,1,1,1,
                        0,1,0,1,0,
                        1,1,0,1,1])
 
-    if method =="Full Map":
+    if method =="Full Map": #Dev Testing
         state = State([1,1,1,1,1,
                        1,1,1,1,1,
                        1,1,1,1,1,
                        1,1,1,1,1,
                        1,1,1,1,1])
 
-    if method =="Map C":
+    if method =="Map C": #Hinger Mania
             state = State([1,0,1,1,1,
                            1,1,0,1,0,
                            1,0,1,1,1,
                            0,1,0,1,0,
                            1,0,1,0,1])
 
-    if method == "Noise":
+    if method == "Noise": #Randomised
         noiseMap = []
         cells = 25
         minimumActiveCells = random.randint(8, 25)
