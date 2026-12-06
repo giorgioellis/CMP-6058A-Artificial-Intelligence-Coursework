@@ -53,6 +53,14 @@ Landmarks are transformed (translated) relative to a common reference point, in 
 
 Landmarks are then normalised after transformation, where the distance between the wrist landmark (WRIST - landmark 0) and the middle finger knuckle (MIDDLE_FINGER_MCP - landmark 9) is used as a scaling factor, as the ratio of this length stays roughly consistent across different hand sizes biologically. This scaling factor is applied to all landmarks, which removes the influence of the hand's size relative to the image frame. This means that the hand size will not matter.
 
+(Feature Engineering)
+---------------------
+Thumb-to-fingertip Euclidean distances are calculated and added as extra features (4 new), which aids in detecting pinching poses or ones where thumb and fingers spread apart.
+
+Finger extension Euclidean distances also calculated and added as extra features (5 new), to aid in detecting between folded and extended fingers, characteristics that differ between poses.
+
+Joint angles are also calculated (dot product formula) and added as extra features (5 new), to aid in detecting between different finger positions, such as folded fingers or extended fingers. This however was removed as it was reducing the accuracy of classifiers.
+
 Q7 Suitable Performance Metrics Choice Explanation
 ==================================================
 Several performance metrics were selected (accuracy, sensitivity (recall), specificity and precision), as they provide different perspectives on the classifier's performance. Accuracy was selected as the primary metric, as it measures the overall proporition of correctly classified labels across all the classes. It's a straightforward way of comparing overall performance.
