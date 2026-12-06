@@ -2,8 +2,7 @@ Images that do not map to correct letter with kNN
 =================================================
 100476304_D.JPG -> Z
 100434892_M.png -> A
-100477992_M.jpg -> S
-100477992_N.jpg -> M
+100477992_M.jpg -> A
 100432669_O.png -> C
 100476304_O.JPG -> C
 100434892_P.png -> O
